@@ -6,14 +6,21 @@ $sidebarItems = [
 'label' => __('Beranda'),
 'route' => 'dashboard',
 'active' => ['dashboard'],
-'icon' => 'pulse',
+'icon' => 'activity',
 'expandable' => false,
 ],
 [
-'label' => __('Hak Akses'),
+'label' => __('Peran'),
+'route' => 'roles.index',
+'active' => ['roles.*'],
+'icon' => 'shield-check',
+'expandable' => false,
+],
+[
+'label' => __('Pengguna'),
 'route' => null,
-'active' => ['roles.*', 'permissions.*'],
-'icon' => 'access',
+'active' => ['users.*'],
+'icon' => 'users',
 'expandable' => false,
 ],
 [
@@ -27,14 +34,14 @@ $sidebarItems = [
 'label' => __('Transaksi'),
 'route' => null,
 'active' => ['transaksi.*'],
-'icon' => 'transaction',
+'icon' => 'receipt',
 'expandable' => true,
 ],
 [
 'label' => __('Laporan'),
 'route' => null,
 'active' => ['laporan.*'],
-'icon' => 'report',
+'icon' => 'file-text',
 'expandable' => true,
 ],
 [
@@ -50,9 +57,7 @@ $sidebarItems = [
 <div class="sticky top-0 z-30 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
     <div class="flex items-center justify-between">
         <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 text-slate-600 transition hover:bg-slate-100" @click="sidebarOpen = true" aria-label="{{ __('Buka sidebar') }}">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
-            </svg>
+            <x-lucide-menu class="h-5 w-5" />
         </button>
 
         <a href="{{ route('dashboard') }}" class="inline-flex items-center justify-center">
@@ -75,16 +80,12 @@ $sidebarItems = [
             </a>
 
             <button type="button" class="absolute right-0 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200 lg:hidden" @click="sidebarOpen = false" aria-label="{{ __('Tutup sidebar') }}">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" />
-                </svg>
+                <x-lucide-x class="h-4 w-4" />
             </button>
         </div>
 
         <label class="mt-4 flex items-center gap-2.5 rounded-xl border border-slate-300 bg-[#f2f3f5] px-3 py-2.5 text-slate-400">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z" />
-            </svg>
+            <x-lucide-search class="h-4 w-4 shrink-0" />
             <input type="text" placeholder="{{ __('Search') }}" class="w-full border-0 bg-transparent p-0 text-sm text-slate-600 placeholder:text-slate-400 focus:ring-0" />
         </label>
 
@@ -107,40 +108,12 @@ $sidebarItems = [
                 'text-slate-700 hover:bg-slate-200/80' => ! $isActive,
                 ])
                 >
-                @if ($item['icon'] === 'pulse')
-                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2.2 4.2L13 7l2.3 5H21" />
-                </svg>
-                @elseif ($item['icon'] === 'access')
-                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 9a3 3 0 1 0-6 0m8.5 9a6.5 6.5 0 1 0-13 0M19 10h3m-1.5-1.5v3" />
-                </svg>
-                @elseif ($item['icon'] === 'database')
-                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <ellipse cx="12" cy="5.5" rx="7" ry="3.5" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 5.5V12c0 1.9 3.1 3.5 7 3.5s7-1.6 7-3.5V5.5M5 12v6.5c0 1.9 3.1 3.5 7 3.5s7-1.6 7-3.5V12" />
-                </svg>
-                @elseif ($item['icon'] === 'transaction')
-                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <rect x="4" y="5" width="16" height="14" rx="2.5" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9h8M8 13h5" />
-                </svg>
-                @elseif ($item['icon'] === 'report')
-                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 11l2 2 4-4m5 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8.5L20 8.5V11z" />
-                </svg>
-                @else
-                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.9a1 1 0 0 1 1.4 0l.6.6a1 1 0 0 0 1 .25l.8-.2a1 1 0 0 1 1.2.7l.2.8a1 1 0 0 0 .7.7l.8.2a1 1 0 0 1 .7 1.2l-.2.8a1 1 0 0 0 .2 1l.6.6a1 1 0 0 1 0 1.4l-.6.6a1 1 0 0 0-.25 1l.2.8a1 1 0 0 1-.7 1.2l-.8.2a1 1 0 0 0-.7.7l-.2.8a1 1 0 0 1-1.2.7l-.8-.2a1 1 0 0 0-1 .2l-.6.6a1 1 0 0 1-1.4 0l-.6-.6a1 1 0 0 0-1-.25l-.8.2a1 1 0 0 1-1.2-.7l-.2-.8a1 1 0 0 0-.7-.7l-.8-.2a1 1 0 0 1-.7-1.2l.2-.8a1 1 0 0 0-.2-1l-.6-.6a1 1 0 0 1 0-1.4l.6-.6a1 1 0 0 0 .25-1l-.2-.8a1 1 0 0 1 .7-1.2l.8-.2a1 1 0 0 0 .7-.7l.2-.8a1 1 0 0 1 1.2-.7l.8.2a1 1 0 0 0 1-.2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
-                </svg>
-                @endif
+                <x-dynamic-component :component="'lucide-'.$item['icon']" class="h-[17px] w-[17px] shrink-0" />
 
                 <span class="truncate">{{ $item['label'] }}</span>
 
                 @if ($item['expandable'])
-                <svg class="ms-auto h-3.5 w-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
-                </svg>
+                <x-lucide-chevron-down class="ms-auto h-3.5 w-3.5 shrink-0 opacity-70" />
                 @endif
             </a>
             @endforeach
@@ -160,9 +133,7 @@ $sidebarItems = [
                 <form method="POST" action="{{ route('logout') }}" class="ms-auto">
                     @csrf
                     <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200 hover:text-slate-700" aria-label="{{ __('Logout') }}">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 16.5 19.5 12 15 7.5M19.5 12H9M12 5H7.5A2.5 2.5 0 0 0 5 7.5v9A2.5 2.5 0 0 0 7.5 19H12" />
-                        </svg>
+                        <x-lucide-log-out class="h-4 w-4" />
                     </button>
                 </form>
             </div>
