@@ -2,29 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Models\Barang;
+use App\Models\BarangKeluar;
+use App\Models\BarangMasuk;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PersediaanController extends Controller
 {
+    use ExportsCsv;
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
 
-        $stocks = $this->stockData()
-            ->when($search !== '', function (Collection $collection) use ($search): Collection {
-                $keyword = mb_strtolower($search);
-
-                return $collection->filter(function (array $stock) use ($keyword): bool {
-                    return str_contains(mb_strtolower($stock['inventory_id']), $keyword)
-                        || str_contains(mb_strtolower($stock['item_id']), $keyword)
-                        || str_contains(mb_strtolower($stock['item_name']), $keyword)
-                        || str_contains(mb_strtolower((string) $stock['stock']), $keyword)
-                        || str_contains(mb_strtolower((string) $stock['hpp']), $keyword);
-                })->values();
-            });
+        $stocks = $this->filteredStocks($search);
 
         $perPage = 10;
         $currentPage = LengthAwarePaginator::resolveCurrentPage();
@@ -48,21 +44,94 @@ class PersediaanController extends Controller
         ]);
     }
 
+    public function export(Request $request): StreamedResponse
+    {
+        $search = trim((string) $request->query('q', ''));
+        $stocks = $this->filteredStocks($search);
+
+        $rows = $stocks->map(function (array $stock): array {
+            return [
+                $stock['inventory_id'],
+                $stock['item_id'],
+                $stock['item_name'],
+                (int) $stock['stock'],
+                (float) $stock['hpp'],
+            ];
+        })->all();
+
+        return $this->streamCsvDownload(
+            'persediaan',
+            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Persediaan', 'HPP'],
+            $rows
+        );
+    }
+
+    private function filteredStocks(string $search): Collection
+    {
+        return $this->stockData()
+            ->when($search !== '', function (Collection $collection) use ($search): Collection {
+                $keyword = mb_strtolower($search);
+
+                return $collection->filter(function (array $stock) use ($keyword): bool {
+                    return str_contains(mb_strtolower($stock['inventory_id']), $keyword)
+                        || str_contains(mb_strtolower($stock['item_id']), $keyword)
+                        || str_contains(mb_strtolower($stock['item_name']), $keyword)
+                        || str_contains(mb_strtolower((string) $stock['stock']), $keyword)
+                        || str_contains(mb_strtolower((string) $stock['hpp']), $keyword);
+                })->values();
+            });
+    }
+
     private function stockData(): Collection
     {
-        return collect([
-            ['inventory_id' => 'INV-001', 'item_id' => 'BRG-001', 'item_name' => 'Aki NS40', 'stock' => 110, 'hpp' => 520000],
-            ['inventory_id' => 'INV-002', 'item_id' => 'BRG-002', 'item_name' => 'Aki N70', 'stock' => 75, 'hpp' => 810000],
-            ['inventory_id' => 'INV-003', 'item_id' => 'BRG-003', 'item_name' => 'Oli Mesin 5W-30', 'stock' => 230, 'hpp' => 118000],
-            ['inventory_id' => 'INV-004', 'item_id' => 'BRG-004', 'item_name' => 'Filter Udara', 'stock' => 156, 'hpp' => 62000],
-            ['inventory_id' => 'INV-005', 'item_id' => 'BRG-005', 'item_name' => 'Kampas Rem Depan', 'stock' => 94, 'hpp' => 132000],
-            ['inventory_id' => 'INV-006', 'item_id' => 'BRG-006', 'item_name' => 'Coolant Radiator', 'stock' => 182, 'hpp' => 54000],
-            ['inventory_id' => 'INV-007', 'item_id' => 'BRG-007', 'item_name' => 'Busi Iridium', 'stock' => 267, 'hpp' => 70000],
-            ['inventory_id' => 'INV-008', 'item_id' => 'BRG-008', 'item_name' => 'Wiper Blade 18"', 'stock' => 143, 'hpp' => 36000],
-            ['inventory_id' => 'INV-009', 'item_id' => 'BRG-009', 'item_name' => 'Ban Dalam 14"', 'stock' => 172, 'hpp' => 43000],
-            ['inventory_id' => 'INV-010', 'item_id' => 'BRG-010', 'item_name' => 'Ban Luar 14"', 'stock' => 66, 'hpp' => 290000],
-            ['inventory_id' => 'INV-011', 'item_id' => 'BRG-011', 'item_name' => 'Lampu LED H4', 'stock' => 121, 'hpp' => 102000],
-            ['inventory_id' => 'INV-012', 'item_id' => 'BRG-012', 'item_name' => 'Kabel Jumper', 'stock' => 57, 'hpp' => 165000],
-        ]);
+        $incomingTotals = BarangMasuk::query()
+            ->select('barang_id')
+            ->selectRaw('SUM(jumlah_barang) as total_masuk')
+            ->groupBy('barang_id');
+
+        $outgoingTotals = BarangKeluar::query()
+            ->select('barang_id')
+            ->selectRaw('SUM(jumlah_keluar) as total_keluar')
+            ->groupBy('barang_id');
+
+        $latestHppSubquery = BarangMasuk::query()
+            ->select('hpp')
+            ->whereColumn('barang_id', 'barangs.id')
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id')
+            ->limit(1);
+
+        $stocks = Barang::query()
+            ->leftJoinSub($incomingTotals, 'incoming_totals', function ($join): void {
+                $join->on('barangs.id', '=', 'incoming_totals.barang_id');
+            })
+            ->leftJoinSub($outgoingTotals, 'outgoing_totals', function ($join): void {
+                $join->on('barangs.id', '=', 'outgoing_totals.barang_id');
+            })
+            ->select([
+                'barangs.id as item_id',
+                'barangs.name as item_name',
+                'barangs.price as item_price',
+            ])
+            ->selectRaw('COALESCE(incoming_totals.total_masuk, 0) as total_masuk')
+            ->selectRaw('COALESCE(outgoing_totals.total_keluar, 0) as total_keluar')
+            ->selectSub($latestHppSubquery, 'latest_hpp')
+            ->orderBy('barangs.id')
+            ->get();
+
+        return $stocks
+            ->values()
+            ->map(function (object $stock, int $index): array {
+                $totalMasuk = (int) $stock->total_masuk;
+                $totalKeluar = (int) $stock->total_keluar;
+
+                return [
+                    'inventory_id' => 'INV-' . str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT),
+                    'item_id' => (string) $stock->item_id,
+                    'item_name' => (string) $stock->item_name,
+                    'stock' => $totalMasuk - $totalKeluar,
+                    'hpp' => (float) ($stock->latest_hpp ?? $stock->item_price ?? 0),
+                ];
+            });
     }
 }

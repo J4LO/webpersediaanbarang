@@ -34,6 +34,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [RoleController::class, 'index'])
             ->middleware('permission:peran,read')
             ->name('index');
+        Route::get('/export', [RoleController::class, 'export'])
+            ->middleware('permission:peran,read')
+            ->name('export');
         Route::get('/create', [RoleController::class, 'create'])
             ->middleware('permission:peran,create')
             ->name('create');
@@ -55,6 +58,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [UserController::class, 'index'])
             ->middleware('permission:pengguna,read')
             ->name('index');
+        Route::get('/export', [UserController::class, 'export'])
+            ->middleware('permission:pengguna,read')
+            ->name('export');
         Route::get('/create', [UserController::class, 'create'])
             ->middleware('permission:pengguna,create')
             ->name('create');
@@ -76,6 +82,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [BarangMasukController::class, 'index'])
             ->middleware('permission:barang_masuk,read')
             ->name('index');
+        Route::get('/export', [BarangMasukController::class, 'export'])
+            ->middleware('permission:barang_masuk,read')
+            ->name('export');
         Route::get('/create', [BarangMasukController::class, 'create'])
             ->middleware('permission:barang_masuk,create')
             ->name('create');
@@ -97,6 +106,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [BarangKeluarController::class, 'index'])
             ->middleware('permission:barang_keluar,read')
             ->name('index');
+        Route::get('/export', [BarangKeluarController::class, 'export'])
+            ->middleware('permission:barang_keluar,read')
+            ->name('export');
         Route::get('/create', [BarangKeluarController::class, 'create'])
             ->middleware('permission:barang_keluar,create')
             ->name('create');
@@ -117,6 +129,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/suppliers/create', [SupplierController::class, 'create'])
         ->middleware('permission:data_supplier,create')
         ->name('suppliers.create');
+    Route::get('/suppliers/export', [SupplierController::class, 'export'])
+        ->middleware('permission:data_supplier,read')
+        ->name('suppliers.export');
     Route::post('/suppliers', [SupplierController::class, 'store'])
         ->middleware('permission:data_supplier,create')
         ->name('suppliers.store');
@@ -138,6 +153,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/barang/create', [BarangController::class, 'create'])
         ->middleware('permission:data_barang,create')
         ->name('barang.create');
+    Route::get('/barang/export', [BarangController::class, 'export'])
+        ->middleware('permission:data_barang,read')
+        ->name('barang.export');
     Route::post('/barang', [BarangController::class, 'store'])
         ->middleware('permission:data_barang,create')
         ->name('barang.store');
@@ -153,6 +171,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/persediaan', [PersediaanController::class, 'index'])
         ->middleware('permission:data_persediaan,read')
         ->name('persediaan.index');
+    Route::get('/persediaan/export', [PersediaanController::class, 'export'])
+        ->middleware('permission:data_persediaan,read')
+        ->name('persediaan.export');
 });
 
 require __DIR__.'/auth.php';

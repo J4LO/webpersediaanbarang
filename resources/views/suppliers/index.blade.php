@@ -40,10 +40,10 @@
                             </a>
                             @endif
 
-                            <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5f12f2] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
+                            <a href="{{ route('suppliers.export', ['q' => $search]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5f12f2] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
                                 <x-lucide-download class="h-4 w-4" />
                                 <span>{{ __('Export') }}</span>
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>

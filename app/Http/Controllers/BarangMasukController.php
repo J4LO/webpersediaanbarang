@@ -2,32 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Models\Barang;
 use App\Models\BarangMasuk;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BarangMasukController extends Controller
 {
+    use ExportsCsv;
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
 
-        $entries = BarangMasuk::query()
-            ->with('pengguna:id,name')
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($innerQuery) use ($search): void {
-                    $innerQuery
-                        ->where('kode_barang_masuk', 'like', "%{$search}%")
-                        ->orWhere('barang_id', 'like', "%{$search}%")
-                        ->orWhere('supplier_id', 'like', "%{$search}%")
-                        ->orWhere('supplier_name', 'like', "%{$search}%")
-                        ->orWhere('jumlah_barang', 'like', "%{$search}%");
-                });
-            })
+        $entries = $this->barangMasukQuery($search)
             ->latest('tanggal_masuk')
             ->latest('id')
             ->paginate(10)
@@ -135,15 +129,72 @@ class BarangMasukController extends Controller
             ->with('status', __('Data barang masuk berhasil dihapus.'));
     }
 
+    public function export(Request $request): StreamedResponse
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        $entries = $this->barangMasukQuery($search)
+            ->latest('tanggal_masuk')
+            ->latest('id')
+            ->get();
+
+        $rows = $entries->map(function (BarangMasuk $entry): array {
+            return [
+                $entry->kode_barang_masuk,
+                $entry->barang_id,
+                'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT),
+                $entry->pengguna?->name ?? '-',
+                $entry->supplier_id,
+                $entry->supplier_name,
+                (int) $entry->jumlah_barang,
+                optional($entry->tanggal_masuk)->format('Y-m-d'),
+                (float) $entry->harga_beli,
+                (float) $entry->total_harga,
+                (float) $entry->hpp,
+            ];
+        })->all();
+
+        return $this->streamCsvDownload(
+            'barang_masuk',
+            [
+                'ID Barang Masuk',
+                'ID Barang',
+                'ID Pengguna',
+                'Nama Pengguna',
+                'ID Supplier',
+                'Nama Supplier',
+                'Jumlah Barang',
+                'Tanggal Masuk',
+                'Harga Beli',
+                'Total Harga',
+                'HPP',
+            ],
+            $rows
+        );
+    }
+
+    private function barangMasukQuery(string $search)
+    {
+        return BarangMasuk::query()
+            ->with('pengguna:id,name')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($innerQuery) use ($search): void {
+                    $innerQuery
+                        ->where('kode_barang_masuk', 'like', "%{$search}%")
+                        ->orWhere('barang_id', 'like', "%{$search}%")
+                        ->orWhere('supplier_id', 'like', "%{$search}%")
+                        ->orWhere('supplier_name', 'like', "%{$search}%")
+                        ->orWhere('jumlah_barang', 'like', "%{$search}%");
+                });
+            });
+    }
+
     private function validatePayload(Request $request): array
     {
-        $supplierIds = collect($this->supplierOptions())->pluck('id')->all();
-        $itemIds = collect($this->itemOptions())->pluck('id')->all();
-
         return $request->validate([
-            'barang_id' => ['required', 'string', Rule::in($itemIds)],
+            'barang_id' => ['required', 'string', 'exists:barangs,id'],
             'pengguna_id' => ['required', 'exists:users,id'],
-            'supplier_id' => ['required', 'string', Rule::in($supplierIds)],
+            'supplier_id' => ['required', 'string', 'exists:suppliers,id'],
             'jumlah_barang' => ['required', 'integer', 'min:1'],
             'tanggal_masuk' => ['required', 'date'],
             'hpp' => ['required', 'numeric', 'min:0'],
@@ -153,13 +204,16 @@ class BarangMasukController extends Controller
 
     private function computedValues(array $validated): array
     {
-        $supplier = collect($this->supplierOptions())->firstWhere('id', $validated['supplier_id']);
-        $item = collect($this->itemOptions())->firstWhere('id', $validated['barang_id']);
-        $hargaBeli = (float) data_get($item, 'purchase_price', 0);
+        $supplierName = (string) Supplier::query()
+            ->where('id', $validated['supplier_id'])
+            ->value('name');
+        $hargaBeli = (float) Barang::query()
+            ->where('id', $validated['barang_id'])
+            ->value('price');
         $jumlah = (int) $validated['jumlah_barang'];
 
         return [
-            'supplier_name' => (string) data_get($supplier, 'name', '-'),
+            'supplier_name' => $supplierName !== '' ? $supplierName : '-',
             'harga_beli' => $hargaBeli,
             'total_harga' => $jumlah * $hargaBeli,
         ];
@@ -167,38 +221,29 @@ class BarangMasukController extends Controller
 
     private function supplierOptions(): array
     {
-        return [
-            ['id' => 'SUP-001', 'name' => 'PT Atlas Niaga'],
-            ['id' => 'SUP-002', 'name' => 'CV Bintang Sumber'],
-            ['id' => 'SUP-003', 'name' => 'PT Cakra Industri'],
-            ['id' => 'SUP-004', 'name' => 'UD Delta Logistik'],
-            ['id' => 'SUP-005', 'name' => 'PT Era Konstruksi'],
-            ['id' => 'SUP-006', 'name' => 'PT Fortuna Makmur'],
-            ['id' => 'SUP-007', 'name' => 'CV Garuda Prima'],
-            ['id' => 'SUP-008', 'name' => 'PT Harmoni Abadi'],
-            ['id' => 'SUP-009', 'name' => 'CV Inti Karya'],
-            ['id' => 'SUP-010', 'name' => 'PT Jaya Distribusi'],
-            ['id' => 'SUP-011', 'name' => 'CV Kencana Trada'],
-            ['id' => 'SUP-012', 'name' => 'PT Langit Timur'],
-        ];
+        return Supplier::query()
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (Supplier $supplier): array => [
+                'id' => $supplier->id,
+                'name' => $supplier->name,
+            ])
+            ->values()
+            ->all();
     }
 
     private function itemOptions(): array
     {
-        return [
-            ['id' => 'BRG-001', 'name' => 'Aki NS40', 'purchase_price' => 520000],
-            ['id' => 'BRG-002', 'name' => 'Aki N70', 'purchase_price' => 810000],
-            ['id' => 'BRG-003', 'name' => 'Oli Mesin 5W-30', 'purchase_price' => 118000],
-            ['id' => 'BRG-004', 'name' => 'Filter Udara', 'purchase_price' => 62000],
-            ['id' => 'BRG-005', 'name' => 'Kampas Rem Depan', 'purchase_price' => 132000],
-            ['id' => 'BRG-006', 'name' => 'Coolant Radiator', 'purchase_price' => 54000],
-            ['id' => 'BRG-007', 'name' => 'Busi Iridium', 'purchase_price' => 70000],
-            ['id' => 'BRG-008', 'name' => 'Wiper Blade 18"', 'purchase_price' => 36000],
-            ['id' => 'BRG-009', 'name' => 'Ban Dalam 14"', 'purchase_price' => 43000],
-            ['id' => 'BRG-010', 'name' => 'Ban Luar 14"', 'purchase_price' => 290000],
-            ['id' => 'BRG-011', 'name' => 'Lampu LED H4', 'purchase_price' => 102000],
-            ['id' => 'BRG-012', 'name' => 'Kabel Jumper', 'purchase_price' => 165000],
-        ];
+        return Barang::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'price'])
+            ->map(fn (Barang $barang): array => [
+                'id' => $barang->id,
+                'name' => $barang->name,
+                'purchase_price' => (float) $barang->price,
+            ])
+            ->values()
+            ->all();
     }
 
     private function generateKodeBarangMasuk(): string

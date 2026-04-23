@@ -2,33 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Models\Barang;
 use App\Models\BarangKeluar;
+use App\Models\BarangMasuk;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BarangKeluarController extends Controller
 {
+    use ExportsCsv;
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
 
-        $entries = BarangKeluar::query()
-            ->with('pengguna:id,name')
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($innerQuery) use ($search): void {
-                    $innerQuery
-                        ->where('kode_barang_keluar', 'like', "%{$search}%")
-                        ->orWhere('barang_id', 'like', "%{$search}%")
-                        ->orWhere('jumlah_keluar', 'like', "%{$search}%")
-                        ->orWhereHas('pengguna', function ($userQuery) use ($search): void {
-                            $userQuery->where('name', 'like', "%{$search}%");
-                        });
-                });
-            })
+        $entries = $this->barangKeluarQuery($search)
             ->latest('tanggal_keluar')
             ->latest('id')
             ->paginate(10)
@@ -128,13 +121,66 @@ class BarangKeluarController extends Controller
             ->with('status', __('Data barang keluar berhasil dihapus.'));
     }
 
+    public function export(Request $request): StreamedResponse
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        $entries = $this->barangKeluarQuery($search)
+            ->latest('tanggal_keluar')
+            ->latest('id')
+            ->get();
+
+        $rows = $entries->map(function (BarangKeluar $entry): array {
+            return [
+                $entry->kode_barang_keluar,
+                'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT),
+                $entry->pengguna?->name ?? '-',
+                $entry->barang_id,
+                (int) $entry->jumlah_keluar,
+                optional($entry->tanggal_keluar)->format('Y-m-d'),
+                (float) $entry->hpp,
+                (float) $entry->total_hpp,
+            ];
+        })->all();
+
+        return $this->streamCsvDownload(
+            'barang_keluar',
+            [
+                'ID Barang Keluar',
+                'ID Pengguna',
+                'Nama Pengguna',
+                'ID Barang',
+                'Jumlah Keluar',
+                'Tanggal Keluar',
+                'HPP',
+                'Total HPP',
+            ],
+            $rows
+        );
+    }
+
+    private function barangKeluarQuery(string $search)
+    {
+        return BarangKeluar::query()
+            ->with('pengguna:id,name')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($innerQuery) use ($search): void {
+                    $innerQuery
+                        ->where('kode_barang_keluar', 'like', "%{$search}%")
+                        ->orWhere('barang_id', 'like', "%{$search}%")
+                        ->orWhere('jumlah_keluar', 'like', "%{$search}%")
+                        ->orWhereHas('pengguna', function ($userQuery) use ($search): void {
+                            $userQuery->where('name', 'like', "%{$search}%");
+                        });
+                });
+            });
+    }
+
     private function validatePayload(Request $request): array
     {
-        $itemIds = collect($this->itemOptions())->pluck('id')->all();
-
         return $request->validate([
             'pengguna_id' => ['required', 'exists:users,id'],
-            'barang_id' => ['required', 'string', Rule::in($itemIds)],
+            'barang_id' => ['required', 'string', 'exists:barangs,id'],
             'jumlah_keluar' => ['required', 'integer', 'min:1'],
             'tanggal_keluar' => ['required', 'date'],
             'bukti_keluar' => ['nullable', 'image', 'max:2048'],
@@ -143,8 +189,7 @@ class BarangKeluarController extends Controller
 
     private function computedValues(array $validated): array
     {
-        $item = collect($this->itemOptions())->firstWhere('id', $validated['barang_id']);
-        $hpp = (float) data_get($item, 'hpp', 0);
+        $hpp = $this->resolveItemHpp((string) $validated['barang_id']);
         $jumlahKeluar = (int) $validated['jumlah_keluar'];
 
         return [
@@ -155,20 +200,42 @@ class BarangKeluarController extends Controller
 
     private function itemOptions(): array
     {
-        return [
-            ['id' => 'BRG-001', 'name' => 'Aki NS40', 'hpp' => 520000],
-            ['id' => 'BRG-002', 'name' => 'Aki N70', 'hpp' => 810000],
-            ['id' => 'BRG-003', 'name' => 'Oli Mesin 5W-30', 'hpp' => 118000],
-            ['id' => 'BRG-004', 'name' => 'Filter Udara', 'hpp' => 62000],
-            ['id' => 'BRG-005', 'name' => 'Kampas Rem Depan', 'hpp' => 132000],
-            ['id' => 'BRG-006', 'name' => 'Coolant Radiator', 'hpp' => 54000],
-            ['id' => 'BRG-007', 'name' => 'Busi Iridium', 'hpp' => 70000],
-            ['id' => 'BRG-008', 'name' => 'Wiper Blade 18"', 'hpp' => 36000],
-            ['id' => 'BRG-009', 'name' => 'Ban Dalam 14"', 'hpp' => 43000],
-            ['id' => 'BRG-010', 'name' => 'Ban Luar 14"', 'hpp' => 290000],
-            ['id' => 'BRG-011', 'name' => 'Lampu LED H4', 'hpp' => 102000],
-            ['id' => 'BRG-012', 'name' => 'Kabel Jumper', 'hpp' => 165000],
-        ];
+        $latestHppSubquery = BarangMasuk::query()
+            ->select('hpp')
+            ->whereColumn('barang_id', 'barangs.id')
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id')
+            ->limit(1);
+
+        return Barang::query()
+            ->select(['id', 'name', 'price'])
+            ->selectSub($latestHppSubquery, 'latest_hpp')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Barang $barang): array => [
+                'id' => $barang->id,
+                'name' => $barang->name,
+                'hpp' => (float) ($barang->latest_hpp ?? $barang->price),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function resolveItemHpp(string $barangId): float
+    {
+        $latestHpp = BarangMasuk::query()
+            ->where('barang_id', $barangId)
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id')
+            ->value('hpp');
+
+        if ($latestHpp !== null) {
+            return (float) $latestHpp;
+        }
+
+        return (float) Barang::query()
+            ->where('id', $barangId)
+            ->value('price');
     }
 
     private function generateKodeBarangKeluar(): string

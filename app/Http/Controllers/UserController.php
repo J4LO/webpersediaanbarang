@@ -2,32 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ExportsCsv;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
 {
+    use ExportsCsv;
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
 
-        $users = User::query()
-            ->with('role')
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($innerQuery) use ($search): void {
-                    $innerQuery
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('status', 'like', "%{$search}%")
-                        ->orWhereHas('role', function ($roleQuery) use ($search): void {
-                            $roleQuery->where('name', 'like', "%{$search}%");
-                        });
-                });
-            })
+        $users = $this->userQuery($search)
             ->latest('updated_at')
             ->paginate(10)
             ->withQueryString();
@@ -111,5 +103,48 @@ class UserController extends Controller
         return redirect()
             ->route('users.index')
             ->with('status', __('Pengguna berhasil dihapus.'));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        $users = $this->userQuery($search)
+            ->latest('updated_at')
+            ->get();
+
+        $rows = $users->map(function (User $user): array {
+            return [
+                'P' . str_pad((string) $user->id, 2, '0', STR_PAD_LEFT),
+                $user->name,
+                $user->email,
+                $user->status,
+                $user->role?->name ?? '-',
+                optional($user->updated_at)->format('Y-m-d H:i:s'),
+            ];
+        })->all();
+
+        return $this->streamCsvDownload(
+            'users',
+            ['ID Pengguna', 'Nama', 'Email', 'Status', 'Peran', 'Diupdate'],
+            $rows
+        );
+    }
+
+    private function userQuery(string $search)
+    {
+        return User::query()
+            ->with('role')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($innerQuery) use ($search): void {
+                    $innerQuery
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('status', 'like', "%{$search}%")
+                        ->orWhereHas('role', function ($roleQuery) use ($search): void {
+                            $roleQuery->where('name', 'like', "%{$search}%");
+                        });
+                });
+            });
     }
 }
