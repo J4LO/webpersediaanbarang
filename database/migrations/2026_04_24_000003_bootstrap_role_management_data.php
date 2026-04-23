@@ -113,6 +113,7 @@ return new class extends Migration
         $permissions['data_supplier']['read'] = true;
         $permissions['data_barang']['read'] = true;
         $permissions['data_persediaan']['read'] = true;
+        $permissions['laporan']['read'] = true;
         $permissions['barang_masuk']['create'] = true;
         $permissions['barang_masuk']['read'] = true;
         $permissions['barang_masuk']['update'] = true;
@@ -135,6 +136,7 @@ return new class extends Migration
         $permissions['data_supplier']['read'] = true;
         $permissions['data_barang']['read'] = true;
         $permissions['data_persediaan']['read'] = true;
+        $permissions['laporan']['read'] = true;
         $permissions['barang_masuk']['create'] = true;
         $permissions['barang_masuk']['read'] = true;
         $permissions['barang_masuk']['update'] = true;
@@ -155,6 +157,7 @@ return new class extends Migration
         $permissions['data_supplier']['read'] = true;
         $permissions['data_barang']['read'] = true;
         $permissions['data_persediaan']['read'] = true;
+        $permissions['laporan']['read'] = true;
         $permissions['barang_masuk']['read'] = true;
         $permissions['barang_keluar']['read'] = true;
         $permissions['pengaturan']['read'] = true;

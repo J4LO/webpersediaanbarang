@@ -110,37 +110,7 @@
                     </table>
                 </div>
 
-                <div class="border-t border-slate-200 bg-white px-4 py-3">
-                    <div class="flex items-center justify-between gap-2">
-                        @if ($roles->onFirstPage())
-                        <button type="button" disabled class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-300">
-                            <x-lucide-arrow-left class="h-3.5 w-3.5" />
-                            <span>{{ __('Sebelumnya') }}</span>
-                        </button>
-                        @else
-                        <a href="{{ $roles->previousPageUrl() }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
-                            <x-lucide-arrow-left class="h-3.5 w-3.5" />
-                            <span>{{ __('Sebelumnya') }}</span>
-                        </a>
-                        @endif
-
-                        <span class="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-indigo-50 px-3 text-xs font-semibold text-indigo-700">
-                            {{ $roles->currentPage() }}
-                        </span>
-
-                        @if ($roles->hasMorePages())
-                        <a href="{{ $roles->nextPageUrl() }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
-                            <span>{{ __('Selanjutnya') }}</span>
-                            <x-lucide-arrow-right class="h-3.5 w-3.5" />
-                        </a>
-                        @else
-                        <button type="button" disabled class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-300">
-                            <span>{{ __('Selanjutnya') }}</span>
-                            <x-lucide-arrow-right class="h-3.5 w-3.5" />
-                        </button>
-                        @endif
-                    </div>
-                </div>
+                <x-pagination-five :paginator="$roles" />
             </section>
         </div>
     </div>

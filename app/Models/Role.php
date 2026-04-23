@@ -16,6 +16,7 @@ class Role extends Model
         'data_supplier' => 'Data Supplier',
         'data_barang' => 'Data Barang',
         'data_persediaan' => 'Data Persediaan',
+        'laporan' => 'Laporan',
         'barang_masuk' => 'Data Barang Masuk',
         'barang_keluar' => 'Data Barang Keluar',
         'pengaturan' => 'Pengaturan',

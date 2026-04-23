@@ -4,6 +4,7 @@ use App\Http\Controllers\BarangController;
 use App\Http\Controllers\BarangKeluarController;
 use App\Http\Controllers\BarangMasukController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PersediaanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
@@ -174,6 +175,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/persediaan/export', [PersediaanController::class, 'export'])
         ->middleware('permission:data_persediaan,read')
         ->name('persediaan.export');
+    Route::get('/laporan/export', [LaporanController::class, 'export'])
+        ->middleware('permission:laporan,read')
+        ->name('laporan.export');
+    Route::get('/laporan', [LaporanController::class, 'index'])
+        ->middleware('permission:laporan,read')
+        ->name('laporan.index');
 });
 
 require __DIR__.'/auth.php';

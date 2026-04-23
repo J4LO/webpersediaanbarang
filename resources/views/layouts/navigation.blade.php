@@ -81,6 +81,14 @@ $sidebarItems = collect([
         ],
     ],
     [
+        'label' => __('Laporan'),
+        'route' => 'laporan.index',
+        'active' => ['laporan.*'],
+        'icon' => 'file-text',
+        'expandable' => false,
+        'feature' => 'laporan',
+    ],
+    [
         'label' => __('Pengaturan'),
         'route' => 'profile.edit',
         'active' => ['profile.*'],

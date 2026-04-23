@@ -46,6 +46,39 @@ test('user with pengguna read permission can access users index', function () {
     $response->assertOk();
 });
 
+test('user with laporan read permission can access laporan index', function () {
+    $role = Role::query()->create([
+        'name' => 'Laporan Reader',
+        'description' => 'Hanya bisa melihat laporan.',
+        'permissions' => rolePermissions([
+            'laporan' => ['read'],
+        ]),
+    ]);
+
+    $user = User::factory()->create(['role_id' => $role->id]);
+
+    $response = $this->actingAs($user)->get(route('laporan.index'));
+
+    $response->assertOk();
+});
+
+test('user with laporan read permission can export laporan', function () {
+    $role = Role::query()->create([
+        'name' => 'Laporan Exporter',
+        'description' => 'Bisa export laporan.',
+        'permissions' => rolePermissions([
+            'laporan' => ['read'],
+        ]),
+    ]);
+
+    $user = User::factory()->create(['role_id' => $role->id]);
+
+    $response = $this->actingAs($user)->get(route('laporan.export'));
+
+    $response->assertOk();
+    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+});
+
 test('role can be created updated and deleted with proper permissions', function () {
     $adminRole = Role::query()->create([
         'name' => 'Role Manager',
