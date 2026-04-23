@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -13,7 +14,7 @@ class BarangController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
 
-        $items = $this->itemData()
+        $items = $this->allItems($request)
             ->when($search !== '', function (Collection $collection) use ($search): Collection {
                 $keyword = mb_strtolower($search);
 
@@ -45,6 +46,120 @@ class BarangController extends Controller
         return view('barang.index', [
             'items' => $paginatedItems,
             'search' => $search,
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('barang.create', [
+            'generatedId' => $this->generateBarangId($this->allItems($request)),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $this->validatePayload($request);
+
+        $payload = [
+            'id' => $this->generateBarangId($this->allItems($request)),
+            'name' => $validated['name'],
+            'category' => $validated['category'],
+            'unit' => $validated['unit'],
+            'price' => (float) $validated['price'],
+        ];
+
+        $customItems = collect($request->session()->get('custom_items', []))
+            ->push($payload)
+            ->values()
+            ->all();
+
+        $request->session()->put('custom_items', $customItems);
+
+        return redirect()
+            ->route('barang.index')
+            ->with('status', __('Barang berhasil ditambahkan.'));
+    }
+
+    public function edit(Request $request, string $barangId): View
+    {
+        return view('barang.edit', [
+            'item' => $this->findItemOrFail($request, $barangId),
+        ]);
+    }
+
+    public function update(Request $request, string $barangId): RedirectResponse
+    {
+        $this->findItemOrFail($request, $barangId);
+        $validated = $this->validatePayload($request);
+
+        $overrides = collect($request->session()->get('item_overrides', []));
+        $overrides->put($barangId, [
+            'name' => $validated['name'],
+            'category' => $validated['category'],
+            'unit' => $validated['unit'],
+            'price' => (float) $validated['price'],
+        ]);
+
+        $request->session()->put('item_overrides', $overrides->all());
+
+        return redirect()
+            ->route('barang.index')
+            ->with('status', __('Barang berhasil diperbarui.'));
+    }
+
+    private function allItems(Request $request): Collection
+    {
+        $overrides = collect($request->session()->get('item_overrides', []));
+
+        return $this->itemData()
+            ->concat(collect($request->session()->get('custom_items', [])))
+            ->map(function (array $item) use ($overrides): array {
+                $itemId = (string) ($item['id'] ?? '');
+                $override = $overrides->get($itemId, []);
+
+                if (! is_array($override)) {
+                    return $item;
+                }
+
+                return array_merge($item, $override);
+            })
+            ->values();
+    }
+
+    private function generateBarangId(Collection $items): string
+    {
+        $latestNumber = (int) $items
+            ->map(function (array $item): int {
+                if (preg_match('/^BRG-(\d+)$/', (string) ($item['id'] ?? ''), $matches) !== 1) {
+                    return 0;
+                }
+
+                return (int) $matches[1];
+            })
+            ->max();
+
+        return 'BRG-' . str_pad((string) ($latestNumber + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function findItemOrFail(Request $request, string $barangId): array
+    {
+        $item = $this->allItems($request)
+            ->first(fn (array $entry): bool => (string) ($entry['id'] ?? '') === $barangId);
+
+        if (! is_array($item)) {
+            abort(404);
+        }
+
+        return $item;
+    }
+
+    private function validatePayload(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100'],
+            'unit' => ['required', 'string', 'max:50'],
+            'price' => ['required', 'numeric', 'min:0'],
         ]);
     }
 

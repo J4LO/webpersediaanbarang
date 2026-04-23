@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -13,7 +14,7 @@ class SupplierController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
 
-        $suppliers = $this->supplierData()
+        $suppliers = $this->allSuppliers($request)
             ->when($search !== '', function (Collection $collection) use ($search): Collection {
                 $keyword = mb_strtolower($search);
 
@@ -47,6 +48,177 @@ class SupplierController extends Controller
             'suppliers' => $paginatedSuppliers,
             'search' => $search,
         ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return view('suppliers.create', [
+            'generatedId' => $this->generateSupplierId($request),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $this->validatePayload($request);
+
+        $payload = [
+            'id' => $this->generateSupplierId($request),
+            'name' => $validated['name'],
+            'contact_name' => $validated['contact_name'],
+            'address' => $validated['address'],
+            'email' => mb_strtolower($validated['email']),
+            'phone' => $validated['phone'],
+        ];
+
+        $customSuppliers = collect($request->session()->get('custom_suppliers', []))
+            ->push($payload)
+            ->values()
+            ->all();
+
+        $request->session()->put('custom_suppliers', $customSuppliers);
+
+        return redirect()
+            ->route('suppliers.index')
+            ->with('status', __('Supplier berhasil ditambahkan.'));
+    }
+
+    public function show(Request $request, string $supplierId): View
+    {
+        return view('suppliers.show', [
+            'supplier' => $this->findSupplierOrFail($request, $supplierId),
+        ]);
+    }
+
+    public function edit(Request $request, string $supplierId): View
+    {
+        return view('suppliers.edit', [
+            'supplier' => $this->findSupplierOrFail($request, $supplierId),
+        ]);
+    }
+
+    public function update(Request $request, string $supplierId): RedirectResponse
+    {
+        $this->findSupplierOrFail($request, $supplierId);
+        $validated = $this->validatePayload($request);
+
+        $overrides = collect($request->session()->get('supplier_overrides', []));
+        $overrides->put($supplierId, [
+            'name' => $validated['name'],
+            'contact_name' => $validated['contact_name'],
+            'address' => $validated['address'],
+            'email' => mb_strtolower($validated['email']),
+            'phone' => $validated['phone'],
+        ]);
+
+        $request->session()->put('supplier_overrides', $overrides->all());
+
+        return redirect()
+            ->route('suppliers.index')
+            ->with('status', __('Supplier berhasil diperbarui.'));
+    }
+
+    public function destroy(Request $request, string $supplierId): RedirectResponse
+    {
+        $this->findSupplierOrFail($request, $supplierId);
+
+        $customSuppliers = collect($request->session()->get('custom_suppliers', []));
+        $isCustomSupplier = $customSuppliers->contains(fn (array $supplier): bool => (string) ($supplier['id'] ?? '') === $supplierId);
+
+        if ($isCustomSupplier) {
+            $request->session()->put(
+                'custom_suppliers',
+                $customSuppliers
+                    ->reject(fn (array $supplier): bool => (string) ($supplier['id'] ?? '') === $supplierId)
+                    ->values()
+                    ->all()
+            );
+        } else {
+            $deletedSupplierIds = collect($request->session()->get('supplier_deleted_ids', []))
+                ->push($supplierId)
+                ->map(fn (mixed $id): string => (string) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $request->session()->put('supplier_deleted_ids', $deletedSupplierIds);
+        }
+
+        $request->session()->put(
+            'supplier_overrides',
+            collect($request->session()->get('supplier_overrides', []))
+                ->except($supplierId)
+                ->all()
+        );
+
+        return redirect()
+            ->route('suppliers.index')
+            ->with('status', __('Supplier berhasil dihapus.'));
+    }
+
+    private function allSuppliers(Request $request): Collection
+    {
+        $overrides = collect($request->session()->get('supplier_overrides', []));
+        $deletedSupplierIds = collect($request->session()->get('supplier_deleted_ids', []))
+            ->map(fn (mixed $id): string => (string) $id)
+            ->all();
+
+        return $this->supplierData()
+            ->concat(collect($request->session()->get('custom_suppliers', [])))
+            ->map(function (array $supplier) use ($overrides): array {
+                $supplierId = (string) ($supplier['id'] ?? '');
+                $override = $overrides->get($supplierId, []);
+
+                if (! is_array($override)) {
+                    return $supplier;
+                }
+
+                return array_merge($supplier, $override);
+            })
+            ->reject(fn (array $supplier): bool => in_array((string) ($supplier['id'] ?? ''), $deletedSupplierIds, true))
+            ->values();
+    }
+
+    private function generateSupplierId(Request $request): string
+    {
+        $latestNumber = (int) $this->allSuppliers($request)
+            ->pluck('id')
+            ->concat(collect($request->session()->get('supplier_deleted_ids', [])))
+            ->map(fn (mixed $id): int => $this->extractNumber((string) $id))
+            ->max();
+
+        return 'SUP-' . str_pad((string) ($latestNumber + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function findSupplierOrFail(Request $request, string $supplierId): array
+    {
+        $supplier = $this->allSuppliers($request)
+            ->first(fn (array $item): bool => (string) ($item['id'] ?? '') === $supplierId);
+
+        if (! is_array($supplier)) {
+            abort(404);
+        }
+
+        return $supplier;
+    }
+
+    private function validatePayload(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'contact_name' => ['required', 'string', 'max:100'],
+            'address' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:191'],
+            'phone' => ['required', 'string', 'max:30'],
+        ]);
+    }
+
+    private function extractNumber(string $id): int
+    {
+        if (preg_match('/^SUP-(\d+)$/', $id, $matches) !== 1) {
+            return 0;
+        }
+
+        return (int) $matches[1];
     }
 
     private function supplierData(): Collection

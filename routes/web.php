@@ -113,9 +113,39 @@ Route::middleware('auth')->group(function () {
             ->name('destroy');
     });
 
+    Route::get('/suppliers/create', [SupplierController::class, 'create'])
+        ->middleware('permission:data_supplier,create')
+        ->name('suppliers.create');
+    Route::post('/suppliers', [SupplierController::class, 'store'])
+        ->middleware('permission:data_supplier,create')
+        ->name('suppliers.store');
+    Route::get('/suppliers/{supplierId}/edit', [SupplierController::class, 'edit'])
+        ->middleware('permission:data_supplier,update')
+        ->name('suppliers.edit');
+    Route::match(['put', 'patch'], '/suppliers/{supplierId}', [SupplierController::class, 'update'])
+        ->middleware('permission:data_supplier,update')
+        ->name('suppliers.update');
+    Route::delete('/suppliers/{supplierId}', [SupplierController::class, 'destroy'])
+        ->middleware('permission:data_supplier,delete')
+        ->name('suppliers.destroy');
+    Route::get('/suppliers/{supplierId}', [SupplierController::class, 'show'])
+        ->middleware('permission:data_supplier,read')
+        ->name('suppliers.show');
     Route::get('/suppliers', [SupplierController::class, 'index'])
         ->middleware('permission:data_supplier,read')
         ->name('suppliers.index');
+    Route::get('/barang/create', [BarangController::class, 'create'])
+        ->middleware('permission:data_barang,create')
+        ->name('barang.create');
+    Route::post('/barang', [BarangController::class, 'store'])
+        ->middleware('permission:data_barang,create')
+        ->name('barang.store');
+    Route::get('/barang/{barangId}/edit', [BarangController::class, 'edit'])
+        ->middleware('permission:data_barang,update')
+        ->name('barang.edit');
+    Route::match(['put', 'patch'], '/barang/{barangId}', [BarangController::class, 'update'])
+        ->middleware('permission:data_barang,update')
+        ->name('barang.update');
     Route::get('/barang', [BarangController::class, 'index'])
         ->middleware('permission:data_barang,read')
         ->name('barang.index');

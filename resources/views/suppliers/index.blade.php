@@ -1,6 +1,20 @@
 <x-app-layout>
+    @php
+        $authUser = Auth::user();
+        $canCreateSupplier = $authUser?->hasPermission('data_supplier', 'create') ?? false;
+        $canReadSupplier = $authUser?->hasPermission('data_supplier', 'read') ?? false;
+        $canUpdateSupplier = $authUser?->hasPermission('data_supplier', 'update') ?? false;
+        $canDeleteSupplier = $authUser?->hasPermission('data_supplier', 'delete') ?? false;
+    @endphp
+
     <div class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
+            @if (session('status'))
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                {{ session('status') }}
+            </div>
+            @endif
+
             <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Data Supplier') }}</h1>
@@ -19,10 +33,12 @@
                         </form>
 
                         <div class="flex items-center gap-2">
-                            <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                            @if ($canCreateSupplier)
+                            <a href="{{ route('suppliers.create') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
                                 <x-lucide-plus class="h-4 w-4" />
                                 <span>{{ __('Tambah Supplier Baru') }}</span>
-                            </button>
+                            </a>
+                            @endif
 
                             <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5f12f2] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
                                 <x-lucide-download class="h-4 w-4" />
@@ -66,15 +82,27 @@
                                 <td class="p-6 text-slate-600">{{ $supplier['phone'] }}</td>
                                 <td class="p-6">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Detail') }}">
+                                        @if ($canReadSupplier)
+                                        <a href="{{ route('suppliers.show', $supplier['id']) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Detail') }}">
                                             <x-lucide-eye class="h-4 w-4" />
-                                        </button>
-                                        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                        </a>
+                                        @endif
+
+                                        @if ($canUpdateSupplier)
+                                        <a href="{{ route('suppliers.edit', $supplier['id']) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
                                             <x-lucide-pencil class="h-4 w-4" />
-                                        </button>
-                                        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}">
-                                            <x-lucide-trash-2 class="h-4 w-4" />
-                                        </button>
+                                        </a>
+                                        @endif
+
+                                        @if ($canDeleteSupplier)
+                                        <form method="POST" action="{{ route('suppliers.destroy', $supplier['id']) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus supplier ini?') }}')">
+                                                <x-lucide-trash-2 class="h-4 w-4" />
+                                            </button>
+                                        </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

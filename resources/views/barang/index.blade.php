@@ -1,6 +1,18 @@
 <x-app-layout>
+    @php
+        $authUser = Auth::user();
+        $canCreateBarang = $authUser?->hasPermission('data_barang', 'create') ?? false;
+        $canUpdateBarang = $authUser?->hasPermission('data_barang', 'update') ?? false;
+    @endphp
+
     <div class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
+            @if (session('status'))
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                {{ session('status') }}
+            </div>
+            @endif
+
             <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Data Barang') }}</h1>
@@ -19,10 +31,12 @@
                         </form>
 
                         <div class="flex items-center gap-2">
-                            <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                            @if ($canCreateBarang)
+                            <a href="{{ route('barang.create') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
                                 <x-lucide-plus class="h-4 w-4" />
                                 <span>{{ __('Tambah Barang Baru') }}</span>
-                            </button>
+                            </a>
+                            @endif
 
                             <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5f12f2] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
                                 <x-lucide-download class="h-4 w-4" />
@@ -54,12 +68,11 @@
                                 <td class="p-6 text-slate-700">{{ __('Rp') }} {{ number_format($item['price'], 0, ',', '.') }}</td>
                                 <td class="p-6">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                        @if ($canUpdateBarang)
+                                        <a href="{{ route('barang.edit', $item['id']) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
                                             <x-lucide-pencil class="h-4 w-4" />
-                                        </button>
-                                        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}">
-                                            <x-lucide-trash-2 class="h-4 w-4" />
-                                        </button>
+                                        </a>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
