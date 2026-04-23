@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -46,6 +47,10 @@ class BarangKeluarController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validatePayload($request);
+        $this->ensureStockIsSufficient(
+            (string) $validated['barang_id'],
+            (int) $validated['jumlah_keluar']
+        );
         $computed = $this->computedValues($validated);
 
         $payload = [
@@ -82,6 +87,11 @@ class BarangKeluarController extends Controller
     public function update(Request $request, BarangKeluar $barangKeluar): RedirectResponse
     {
         $validated = $this->validatePayload($request);
+        $this->ensureStockIsSufficient(
+            (string) $validated['barang_id'],
+            (int) $validated['jumlah_keluar'],
+            (int) $barangKeluar->id
+        );
         $computed = $this->computedValues($validated);
 
         $payload = [
@@ -236,6 +246,33 @@ class BarangKeluarController extends Controller
         return (float) Barang::query()
             ->where('id', $barangId)
             ->value('price');
+    }
+
+    private function ensureStockIsSufficient(string $barangId, int $requestedQuantity, ?int $ignoreBarangKeluarId = null): void
+    {
+        $incomingQuantity = (int) BarangMasuk::query()
+            ->where('barang_id', $barangId)
+            ->sum('jumlah_barang');
+
+        $outgoingQuery = BarangKeluar::query()
+            ->where('barang_id', $barangId);
+
+        if ($ignoreBarangKeluarId !== null) {
+            $outgoingQuery->where('id', '!=', $ignoreBarangKeluarId);
+        }
+
+        $outgoingQuantity = (int) $outgoingQuery->sum('jumlah_keluar');
+        $availableQuantity = $incomingQuantity - $outgoingQuantity;
+
+        if ($requestedQuantity <= $availableQuantity) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'jumlah_keluar' => __('Jumlah barang keluar melebihi stok tersedia. Stok saat ini: :stock', [
+                'stock' => number_format(max($availableQuantity, 0), 0, ',', '.'),
+            ]),
+        ]);
     }
 
     private function generateKodeBarangKeluar(): string
