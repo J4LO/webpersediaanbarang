@@ -1,7 +1,13 @@
 <?php
 
+use App\Http\Controllers\BarangController;
+use App\Http\Controllers\BarangKeluarController;
+use App\Http\Controllers\BarangMasukController;
+use App\Http\Controllers\PersediaanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -10,13 +16,112 @@ Route::get('/', function () {
 
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth', 'verified', 'permission:dashboard,read'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::resource('roles', RoleController::class)->except(['show']);
+    Route::get('/profile', [ProfileController::class, 'edit'])
+        ->middleware('permission:pengaturan,read')
+        ->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])
+        ->middleware('permission:pengaturan,update')
+        ->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->middleware('permission:pengaturan,delete')
+        ->name('profile.destroy');
+
+    Route::prefix('roles')->name('roles.')->group(function () {
+        Route::get('/', [RoleController::class, 'index'])
+            ->middleware('permission:peran,read')
+            ->name('index');
+        Route::get('/create', [RoleController::class, 'create'])
+            ->middleware('permission:peran,create')
+            ->name('create');
+        Route::post('/', [RoleController::class, 'store'])
+            ->middleware('permission:peran,create')
+            ->name('store');
+        Route::get('/{role}/edit', [RoleController::class, 'edit'])
+            ->middleware('permission:peran,update')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{role}', [RoleController::class, 'update'])
+            ->middleware('permission:peran,update')
+            ->name('update');
+        Route::delete('/{role}', [RoleController::class, 'destroy'])
+            ->middleware('permission:peran,delete')
+            ->name('destroy');
+    });
+
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])
+            ->middleware('permission:pengguna,read')
+            ->name('index');
+        Route::get('/create', [UserController::class, 'create'])
+            ->middleware('permission:pengguna,create')
+            ->name('create');
+        Route::post('/', [UserController::class, 'store'])
+            ->middleware('permission:pengguna,create')
+            ->name('store');
+        Route::get('/{user}/edit', [UserController::class, 'edit'])
+            ->middleware('permission:pengguna,update')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{user}', [UserController::class, 'update'])
+            ->middleware('permission:pengguna,update')
+            ->name('update');
+        Route::delete('/{user}', [UserController::class, 'destroy'])
+            ->middleware('permission:pengguna,delete')
+            ->name('destroy');
+    });
+
+    Route::prefix('barang-masuk')->name('barang-masuk.')->group(function () {
+        Route::get('/', [BarangMasukController::class, 'index'])
+            ->middleware('permission:barang_masuk,read')
+            ->name('index');
+        Route::get('/create', [BarangMasukController::class, 'create'])
+            ->middleware('permission:barang_masuk,create')
+            ->name('create');
+        Route::post('/', [BarangMasukController::class, 'store'])
+            ->middleware('permission:barang_masuk,create')
+            ->name('store');
+        Route::get('/{barangMasuk}/edit', [BarangMasukController::class, 'edit'])
+            ->middleware('permission:barang_masuk,update')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{barangMasuk}', [BarangMasukController::class, 'update'])
+            ->middleware('permission:barang_masuk,update')
+            ->name('update');
+        Route::delete('/{barangMasuk}', [BarangMasukController::class, 'destroy'])
+            ->middleware('permission:barang_masuk,delete')
+            ->name('destroy');
+    });
+
+    Route::prefix('barang-keluar')->name('barang-keluar.')->group(function () {
+        Route::get('/', [BarangKeluarController::class, 'index'])
+            ->middleware('permission:barang_keluar,read')
+            ->name('index');
+        Route::get('/create', [BarangKeluarController::class, 'create'])
+            ->middleware('permission:barang_keluar,create')
+            ->name('create');
+        Route::post('/', [BarangKeluarController::class, 'store'])
+            ->middleware('permission:barang_keluar,create')
+            ->name('store');
+        Route::get('/{barangKeluar}/edit', [BarangKeluarController::class, 'edit'])
+            ->middleware('permission:barang_keluar,update')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{barangKeluar}', [BarangKeluarController::class, 'update'])
+            ->middleware('permission:barang_keluar,update')
+            ->name('update');
+        Route::delete('/{barangKeluar}', [BarangKeluarController::class, 'destroy'])
+            ->middleware('permission:barang_keluar,delete')
+            ->name('destroy');
+    });
+
+    Route::get('/suppliers', [SupplierController::class, 'index'])
+        ->middleware('permission:data_supplier,read')
+        ->name('suppliers.index');
+    Route::get('/barang', [BarangController::class, 'index'])
+        ->middleware('permission:data_barang,read')
+        ->name('barang.index');
+    Route::get('/persediaan', [PersediaanController::class, 'index'])
+        ->middleware('permission:data_persediaan,read')
+        ->name('persediaan.index');
 });
 
 require __DIR__.'/auth.php';

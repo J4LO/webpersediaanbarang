@@ -50,6 +50,26 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = $this->user();
+
+        if (! $user?->isActive()) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => __('Akun Anda tidak aktif. Hubungi administrator.'),
+            ]);
+        }
+
+        if ($user->role_id === null) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => __('Akun Anda belum memiliki peran. Hubungi administrator.'),
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

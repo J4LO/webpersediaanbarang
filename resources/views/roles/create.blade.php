@@ -6,13 +6,9 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section class="rounded-2xl py-5 sm:py-5">
-                <div class="flex items-start gap-3">
-                    <div>
-                        <h1 class="text-3xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Peran') }}</h1>
-                        <p class="mt-1 text-sm text-slate-500">{{ __('Isi nama, deskripsi, lalu atur permission untuk setiap fitur.') }}</p>
-                    </div>
-                </div>
+            <section>
+                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Peran') }}</h1>
+                <p class="mt-1 text-sm text-slate-500">{{ __('Isi nama, deskripsi, lalu atur permission untuk setiap fitur.') }}</p>
             </section>
 
             <form method="POST" action="{{ route('roles.store') }}" class="space-y-5">

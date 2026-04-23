@@ -1,4 +1,11 @@
 <x-app-layout>
+    @php
+        $authUser = Auth::user();
+        $canCreateRole = $authUser?->hasPermission('peran', 'create') ?? false;
+        $canUpdateRole = $authUser?->hasPermission('peran', 'update') ?? false;
+        $canDeleteRole = $authUser?->hasPermission('peran', 'delete') ?? false;
+    @endphp
+
     <div class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
             @if (session('status'))
@@ -25,10 +32,12 @@
                         </form>
 
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('roles.create') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
-                                <x-lucide-plus class="h-4 w-4" />
-                                <span>{{ __('Tambah Peran Baru') }}</span>
-                            </a>
+                            @if ($canCreateRole)
+                                <a href="{{ route('roles.create') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
+                                    <x-lucide-plus class="h-4 w-4" />
+                                    <span>{{ __('Tambah Peran Baru') }}</span>
+                                </a>
+                            @endif
 
                             <button type="button" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#5f12f2] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
                                 <x-lucide-download class="h-4 w-4" />
@@ -59,6 +68,9 @@
                                 <td class="p-6">{{ $roles->firstItem() + $loop->index }}</td>
                                 <td class="p-6">
                                     <div class="font-semibold text-slate-900">{{ $role->name }}</div>
+                                    <div class="mt-1 text-xs text-slate-500">
+                                        {{ __('Dipakai oleh :count pengguna', ['count' => $role->users_count]) }}
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-slate-500">{{ $role->description ?: '-' }}</td>
                                 <td class="p-6">
@@ -69,16 +81,21 @@
                                 <td class="px-4 py-3 text-slate-500">{{ optional($role->updated_at)->format('d M Y, H:i') }}</td>
                                 <td class="p-6">
                                     <div class="flex items-center justify-end gap-2">
-                                        <a href="{{ route('roles.edit', $role) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
-                                            <x-lucide-pencil class="h-4 w-4" />
-                                        </a>
-                                        <form method="POST" action="{{ route('roles.destroy', $role) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus peran ini?') }}')">
-                                                <x-lucide-trash-2 class="h-4 w-4" />
-                                            </button>
-                                        </form>
+                                        @if ($canUpdateRole)
+                                            <a href="{{ route('roles.edit', $role) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                                <x-lucide-pencil class="h-4 w-4" />
+                                            </a>
+                                        @endif
+
+                                        @if ($canDeleteRole)
+                                            <form method="POST" action="{{ route('roles.destroy', $role) }}">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus peran ini?') }}')">
+                                                    <x-lucide-trash-2 class="h-4 w-4" />
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

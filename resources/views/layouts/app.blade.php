@@ -17,7 +17,29 @@
 </head>
 
 <body class="font-sans antialiased">
-    <div x-data="{ sidebarOpen: false }" class="min-h-screen bg-[#eef0f4]">
+    <div x-data="{
+        sidebarOpen: false,
+        sidebarSearch: '',
+        normalizeSidebarText(value) {
+            return String(value || '').toLowerCase();
+        },
+        sidebarMatch(label) {
+            const query = this.normalizeSidebarText(this.sidebarSearch).trim();
+            if (query === '') {
+                return true;
+            }
+
+            return this.normalizeSidebarText(label).includes(query);
+        },
+        sidebarItemVisible(labels) {
+            const query = this.normalizeSidebarText(this.sidebarSearch).trim();
+            if (query === '') {
+                return true;
+            }
+
+            return labels.some((label) => this.normalizeSidebarText(label).includes(query));
+        }
+    }" class="min-h-screen bg-[#eef0f4]">
         @include('layouts.navigation')
 
         <div class="min-h-screen lg:pl-[17.5rem]">

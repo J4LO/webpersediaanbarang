@@ -6,17 +6,17 @@ use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RoleController extends Controller
 {
-    private const PERMISSION_ACTIONS = ['create', 'read', 'update', 'delete'];
-
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
 
         $roles = Role::query()
+            ->withCount('users')
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($innerQuery) use ($search): void {
                     $innerQuery
@@ -38,8 +38,8 @@ class RoleController extends Controller
     {
         return view('roles.create', [
             'role' => new Role(),
-            'features' => $this->permissionFeatures(),
-            'actions' => $this->permissionActionLabels(),
+            'features' => Role::featureOptions(),
+            'actions' => Role::actionLabels(),
             'permissions' => [],
         ]);
     }
@@ -59,8 +59,8 @@ class RoleController extends Controller
     {
         return view('roles.edit', [
             'role' => $role,
-            'features' => $this->permissionFeatures(),
-            'actions' => $this->permissionActionLabels(),
+            'features' => Role::featureOptions(),
+            'actions' => Role::actionLabels(),
             'permissions' => $role->permissions ?? [],
         ]);
     }
@@ -78,6 +78,12 @@ class RoleController extends Controller
 
     public function destroy(Role $role): RedirectResponse
     {
+        if ($role->users()->exists()) {
+            return redirect()
+                ->route('roles.index')
+                ->with('status', __('Peran tidak bisa dihapus karena masih digunakan oleh pengguna.'));
+        }
+
         $role->delete();
 
         return redirect()
@@ -95,55 +101,19 @@ class RoleController extends Controller
                 Rule::unique('roles', 'name')->ignore($role?->id),
             ],
             'description' => ['nullable', 'string', 'max:500'],
-            'permissions' => ['nullable', 'array'],
+            'permissions' => ['required', 'array'],
             'permissions.*' => ['array'],
             'permissions.*.*' => ['nullable', 'in:1'],
         ]);
 
-        $validated['permissions'] = $this->sanitizePermissions($validated['permissions'] ?? []);
+        $validated['permissions'] = Role::normalizePermissions($validated['permissions'] ?? []);
 
-        return $validated;
-    }
-
-    private function sanitizePermissions(array $permissions): array
-    {
-        $clean = [];
-
-        foreach ($this->permissionFeatures() as $feature) {
-            $featureKey = $feature['key'];
-            $clean[$featureKey] = [];
-
-            foreach (self::PERMISSION_ACTIONS as $action) {
-                $clean[$featureKey][$action] = data_get($permissions, "{$featureKey}.{$action}") === '1';
-            }
+        if (! collect($validated['permissions'])->flatten()->contains(true)) {
+            throw ValidationException::withMessages([
+                'permissions' => __('Pilih minimal satu hak akses untuk peran ini.'),
+            ]);
         }
 
-        return $clean;
-    }
-
-    private function permissionFeatures(): array
-    {
-        return [
-            ['key' => 'dashboard', 'label' => __('Dashboard')],
-            ['key' => 'peran', 'label' => __('Peran')],
-            ['key' => 'pengguna', 'label' => __('Pengguna')],
-            ['key' => 'data_supplier', 'label' => __('Data Supplier')],
-            ['key' => 'data_barang', 'label' => __('Data Barang')],
-            ['key' => 'data_persediaan', 'label' => __('Data Persediaan')],
-            ['key' => 'barang_masuk', 'label' => __('Data Barang Masuk')],
-            ['key' => 'barang_keluar', 'label' => __('Data Barang Keluar')],
-            ['key' => 'data_pembelian', 'label' => __('Data Pembelian')],
-            ['key' => 'pengaturan', 'label' => __('Pengaturan')],
-        ];
-    }
-
-    private function permissionActionLabels(): array
-    {
-        return [
-            'create' => __('Create'),
-            'read' => __('Read'),
-            'update' => __('Update'),
-            'delete' => __('Delete'),
-        ];
+        return $validated;
     }
 }
