@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ExportsCsv;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
+use Carbon\Carbon;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,30 +19,34 @@ class LaporanController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
-        $transactions = $this->transactionData($search);
+        $transactions = $this->transactionQuery($search)
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('code')
+            ->paginate(10)
+            ->withQueryString();
 
-        $perPage = 10;
-        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        $transactions->setCollection(
+            $transactions->getCollection()->map(function (object $transaction): array {
+                $date = (string) ($transaction->transaction_date ?? '');
 
-        $paginatedTransactions = new LengthAwarePaginator(
-            $transactions->forPage($currentPage, $perPage)->values(),
-            $transactions->count(),
-            $perPage,
-            $currentPage,
-            [
-                'path' => LengthAwarePaginator::resolveCurrentPath(),
-                'pageName' => 'page',
-            ]
+                return [
+                    'code' => (string) $transaction->code,
+                    'type' => (string) $transaction->type,
+                    'item_id' => (string) $transaction->item_id,
+                    'quantity' => (int) $transaction->quantity,
+                    'date' => $date,
+                    'date_label' => $date !== '' ? Carbon::parse($date)->format('d M Y') : '-',
+                    'value' => (float) $transaction->value,
+                ];
+            })
         );
-
-        $paginatedTransactions->appends($request->query());
 
         $totalIncomingQty = (int) BarangMasuk::query()->sum('jumlah_barang');
         $totalOutgoingQty = (int) BarangKeluar::query()->sum('jumlah_keluar');
 
         return view('laporan.index', [
             'search' => $search,
-            'transactions' => $paginatedTransactions,
+            'transactions' => $transactions,
             'summary' => [
                 'total_incoming_qty' => $totalIncomingQty,
                 'total_outgoing_qty' => $totalOutgoingQty,
@@ -55,16 +60,19 @@ class LaporanController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $search = trim((string) $request->query('q', ''));
-        $transactions = $this->transactionData($search);
+        $transactions = $this->transactionQuery($search)
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('code')
+            ->get();
 
-        $rows = $transactions->map(function (array $transaction): array {
+        $rows = $transactions->map(function (object $transaction): array {
             return [
-                $transaction['code'],
-                $transaction['type'],
-                $transaction['item_id'],
-                (int) $transaction['quantity'],
-                $transaction['date'],
-                (float) $transaction['value'],
+                (string) $transaction->code,
+                (string) $transaction->type,
+                (string) $transaction->item_id,
+                (int) $transaction->quantity,
+                (string) $transaction->transaction_date,
+                (float) $transaction->value,
             ];
         })->all();
 
@@ -75,74 +83,30 @@ class LaporanController extends Controller
         );
     }
 
-    private function transactionData(string $search): Collection
+    private function transactionQuery(string $search): Builder
     {
-        $incomingRows = BarangMasuk::query()
-            ->select([
-                'kode_barang_masuk',
-                'barang_id',
-                'jumlah_barang',
-                'tanggal_masuk',
-                'total_harga',
-            ])
-            ->get()
-            ->map(function (BarangMasuk $entry): array {
-                $date = optional($entry->tanggal_masuk)->format('Y-m-d') ?: '';
+        $incomingQuery = DB::table('barang_masuks')
+            ->selectRaw(
+                "kode_barang_masuk as code, 'Masuk' as type, barang_id as item_id, jumlah_barang as quantity, tanggal_masuk as transaction_date, total_harga as value"
+            );
 
-                return [
-                    'code' => (string) $entry->kode_barang_masuk,
-                    'type' => 'Masuk',
-                    'item_id' => (string) $entry->barang_id,
-                    'quantity' => (int) $entry->jumlah_barang,
-                    'date' => $date,
-                    'date_label' => $date !== '' ? optional($entry->tanggal_masuk)->format('d M Y') : '-',
-                    'value' => (float) $entry->total_harga,
-                    'sort_key' => $date !== '' ? $date : '0000-00-00',
-                ];
+        $outgoingQuery = DB::table('barang_keluars')
+            ->selectRaw(
+                "kode_barang_keluar as code, 'Keluar' as type, barang_id as item_id, jumlah_keluar as quantity, tanggal_keluar as transaction_date, total_hpp as value"
+            );
+
+        return DB::query()
+            ->fromSub($incomingQuery->unionAll($outgoingQuery), 'transactions')
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $innerQuery) use ($search): void {
+                    $innerQuery
+                        ->where('code', 'like', "%{$search}%")
+                        ->orWhere('type', 'like', "%{$search}%")
+                        ->orWhere('item_id', 'like', "%{$search}%")
+                        ->orWhere('transaction_date', 'like', "%{$search}%")
+                        ->orWhere('quantity', 'like', "%{$search}%")
+                        ->orWhere('value', 'like', "%{$search}%");
+                });
             });
-
-        $outgoingRows = BarangKeluar::query()
-            ->select([
-                'kode_barang_keluar',
-                'barang_id',
-                'jumlah_keluar',
-                'tanggal_keluar',
-                'total_hpp',
-            ])
-            ->get()
-            ->map(function (BarangKeluar $entry): array {
-                $date = optional($entry->tanggal_keluar)->format('Y-m-d') ?: '';
-
-                return [
-                    'code' => (string) $entry->kode_barang_keluar,
-                    'type' => 'Keluar',
-                    'item_id' => (string) $entry->barang_id,
-                    'quantity' => (int) $entry->jumlah_keluar,
-                    'date' => $date,
-                    'date_label' => $date !== '' ? optional($entry->tanggal_keluar)->format('d M Y') : '-',
-                    'value' => (float) $entry->total_hpp,
-                    'sort_key' => $date !== '' ? $date : '0000-00-00',
-                ];
-            });
-
-        $rows = $incomingRows
-            ->concat($outgoingRows)
-            ->sortByDesc(fn (array $row): string => $row['sort_key'] . '|' . $row['code'])
-            ->values();
-
-        if ($search === '') {
-            return $rows;
-        }
-
-        $keyword = mb_strtolower($search);
-
-        return $rows->filter(function (array $row) use ($keyword): bool {
-            return str_contains(mb_strtolower($row['code']), $keyword)
-                || str_contains(mb_strtolower($row['type']), $keyword)
-                || str_contains(mb_strtolower($row['item_id']), $keyword)
-                || str_contains(mb_strtolower($row['date']), $keyword)
-                || str_contains(mb_strtolower((string) $row['quantity']), $keyword)
-                || str_contains(mb_strtolower((string) $row['value']), $keyword);
-        })->values();
     }
 }

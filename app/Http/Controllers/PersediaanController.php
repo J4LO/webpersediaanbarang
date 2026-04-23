@@ -121,17 +121,33 @@ class PersediaanController extends Controller
 
         return $stocks
             ->values()
-            ->map(function (object $stock, int $index): array {
+            ->map(function (object $stock): array {
                 $totalMasuk = (int) $stock->total_masuk;
                 $totalKeluar = (int) $stock->total_keluar;
+                $itemId = (string) $stock->item_id;
 
                 return [
-                    'inventory_id' => 'INV-' . str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT),
-                    'item_id' => (string) $stock->item_id,
+                    'inventory_id' => $this->generateInventoryId($itemId),
+                    'item_id' => $itemId,
                     'item_name' => (string) $stock->item_name,
                     'stock' => $totalMasuk - $totalKeluar,
                     'hpp' => (float) ($stock->latest_hpp ?? $stock->item_price ?? 0),
                 ];
             });
+    }
+
+    private function generateInventoryId(string $itemId): string
+    {
+        if (preg_match('/^BRG-(\d+)$/', $itemId, $matches) === 1) {
+            return 'INV-' . str_pad((string) ((int) $matches[1]), 3, '0', STR_PAD_LEFT);
+        }
+
+        $fallback = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $itemId));
+
+        if ($fallback === '') {
+            return 'INV-000';
+        }
+
+        return 'INV-' . $fallback;
     }
 }
