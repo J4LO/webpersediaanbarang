@@ -18,6 +18,20 @@ const destroyCharts = () => {
     dashboardCharts = [];
 };
 
+const parseDashboardData = () => {
+    const element = document.getElementById('dashboard-charts-data');
+    if (!element) {
+        return {};
+    }
+
+    try {
+        const parsed = JSON.parse(element.textContent || '{}');
+        return typeof parsed === 'object' && parsed !== null ? parsed : {};
+    } catch {
+        return {};
+    }
+};
+
 const initSparklines = (rootElement) => {
     const sparklineCanvases = rootElement.querySelectorAll('.dashboard-sparkline');
 
@@ -75,9 +89,12 @@ const initSparklines = (rootElement) => {
     });
 };
 
-const initBrandChart = () => {
+const initBrandChart = (config = {}) => {
     const canvas = document.getElementById('dashboard-brand-chart');
-    if (!canvas) {
+    const labels = Array.isArray(config.labels) ? config.labels : [];
+    const values = Array.isArray(config.values) ? config.values : [];
+
+    if (!canvas || labels.length === 0 || values.length === 0) {
         return;
     }
 
@@ -85,11 +102,11 @@ const initBrandChart = () => {
         new Chart(canvas, {
             type: 'bar',
             data: {
-                labels: ['Acis RC', 'Acis MM', 'Sollux Lab', 'Quattro', 'Giga Axion', 'Oce BR', 'Olu EQ'],
+                labels,
                 datasets: [
                     {
-                        label: 'Unit Terjual',
-                        data: [62, 54, 38, 28, 61, 37, 46],
+                        label: 'Total Barang Masuk',
+                        data: values,
                         backgroundColor: '#f59e0b',
                         borderRadius: 6,
                         borderSkipped: false,
@@ -129,9 +146,12 @@ const initBrandChart = () => {
     );
 };
 
-const initCategoryChart = () => {
+const initCategoryChart = (config = {}) => {
     const canvas = document.getElementById('dashboard-category-chart');
-    if (!canvas) {
+    const labels = Array.isArray(config.labels) ? config.labels : [];
+    const values = Array.isArray(config.values) ? config.values : [];
+
+    if (!canvas || labels.length === 0 || values.length === 0) {
         return;
     }
 
@@ -139,10 +159,10 @@ const initCategoryChart = () => {
         new Chart(canvas, {
             type: 'doughnut',
             data: {
-                labels: ['E-Vapes', 'Adaptor', 'Aki', 'Oil', 'Lainnya'],
+                labels,
                 datasets: [
                     {
-                        data: [30, 22, 18, 14, 16],
+                        data: values,
                         backgroundColor: ['#4f8ee9', '#ef4444', '#f59e0b', '#22c55e', '#9333ea'],
                         borderWidth: 0,
                     },
@@ -168,9 +188,12 @@ const initCategoryChart = () => {
     );
 };
 
-const initOutgoingChart = () => {
+const initOutgoingChart = (config = {}) => {
     const canvas = document.getElementById('dashboard-outgoing-chart');
-    if (!canvas) {
+    const labels = Array.isArray(config.labels) ? config.labels : [];
+    const values = Array.isArray(config.values) ? config.values : [];
+
+    if (!canvas || labels.length === 0 || values.length === 0) {
         return;
     }
 
@@ -178,20 +201,11 @@ const initOutgoingChart = () => {
         new Chart(canvas, {
             type: 'bar',
             data: {
-                labels: [
-                    'Adaptor 9V',
-                    'Aki 1856 4V',
-                    'Neraca 50KG',
-                    'Aki Jow 4V',
-                    'Aki Cross Fit',
-                    'Adaptor 2A',
-                    'Aki BC 560',
-                    'Aki JM 260',
-                ],
+                labels,
                 datasets: [
                     {
-                        label: 'Persentase Keluar',
-                        data: [37, 14, 50, 50, 50, 50, 50, 50],
+                        label: 'Total Barang Keluar',
+                        data: values,
                         backgroundColor: '#7c3aed',
                         borderRadius: 999,
                         borderSkipped: false,
@@ -209,19 +223,18 @@ const initOutgoingChart = () => {
                     },
                     tooltip: {
                         callbacks: {
-                            label: (context) => `${context.raw}%`,
+                            label: (context) => `${context.raw}`,
                         },
                     },
                 },
                 scales: {
                     x: {
                         min: 0,
-                        max: 60,
                         grid: {
                             color: '#e2e8f0',
                         },
                         ticks: {
-                            callback: (value) => `${value}%`,
+                            precision: 0,
                         },
                     },
                     y: {
@@ -241,13 +254,15 @@ export const initDashboardCharts = () => {
         return;
     }
 
+    const data = parseDashboardData();
+
     destroyCharts();
 
     Chart.defaults.color = '#64748b';
     Chart.defaults.font.family = 'Figtree, ui-sans-serif, system-ui, sans-serif';
 
     initSparklines(rootElement);
-    initBrandChart();
-    initCategoryChart();
-    initOutgoingChart();
+    initBrandChart(data.brand);
+    initCategoryChart(data.category);
+    initOutgoingChart(data.outgoing);
 };
