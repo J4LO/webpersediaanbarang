@@ -1,12 +1,16 @@
 <?php
 
-test('registration screen can be rendered', function () {
+use App\Models\User;
+
+test('registration screen is not available', function () {
     $response = $this->get('/register');
 
-    $response->assertStatus(200);
+    $response->assertNotFound();
 });
 
-test('new users can register', function () {
+test('new users can not register through public endpoint', function () {
+    $initialUserCount = User::query()->count();
+
     $response = $this->post('/register', [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -14,6 +18,7 @@ test('new users can register', function () {
         'password_confirmation' => 'password',
     ]);
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertNotFound();
+    $this->assertGuest();
+    expect(User::query()->count())->toBe($initialUserCount);
 });
