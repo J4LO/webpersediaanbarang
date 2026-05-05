@@ -16,19 +16,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RoleSeeder::class,
+            SuperAdminSeeder::class,
         ]);
-
-        $superAdminRoleId = Role::query()
-            ->where('name', 'Super Admin')
-            ->value('id');
 
         // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'role_id' => $superAdminRoleId,
-            'status' => 'active',
-        ]);
     }
 }
