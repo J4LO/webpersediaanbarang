@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\BarangMasuk;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SupplierController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -105,7 +105,7 @@ class SupplierController extends Controller
             ->with('status', __('Supplier berhasil dihapus.'));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -124,10 +124,12 @@ class SupplierController extends Controller
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Supplier',
             'suppliers',
-            ['ID Supplier', 'Nama Supplier', 'Nama Kontak', 'Email', 'No Telfon', 'Alamat'],
-            $rows
+            ['ID Supplier', 'Nama Supplier', 'Nama Kontak', 'Email', 'No Telepon', 'Alamat'],
+            $rows,
+            'landscape'
         );
     }
 

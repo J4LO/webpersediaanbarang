@@ -29,6 +29,7 @@
                     <table class="min-w-full text-sm">
                         <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                             <tr>
+                                <th class="p-6">{{ __('No') }}</th>
                                 <th class="p-6">{{ __('ID Persediaan') }}</th>
                                 <th class="p-6">{{ __('ID Barang') }}</th>
                                 <th class="p-6">{{ __('Nama Barang') }}</th>
@@ -39,6 +40,7 @@
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($stocks as $stock)
                             <tr class="transition hover:bg-slate-50/80">
+                                <td class="p-6 text-slate-600">{{ $stocks->firstItem() + $loop->index }}</td>
                                 <td class="p-6 font-medium text-slate-700">{{ $stock['inventory_id'] }}</td>
                                 <td class="p-6 text-slate-600">{{ $stock['item_id'] }}</td>
                                 <td class="p-6 font-semibold text-slate-900">{{ $stock['item_name'] }}</td>
@@ -47,7 +49,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-12 text-center text-slate-500">
+                                <td colspan="6" class="px-6 py-12 text-center text-slate-500">
                                     {{ __('Data persediaan belum tersedia.') }}
                                 </td>
                             </tr>

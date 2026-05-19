@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -105,7 +105,7 @@ class UserController extends Controller
             ->with('status', __('Pengguna berhasil dihapus.'));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -114,20 +114,23 @@ class UserController extends Controller
             ->get();
 
         $rows = $users->map(function (User $user): array {
+            $statusLabel = $user->status === 'active' ? 'Aktif' : 'Nonaktif';
+
             return [
-                'P' . str_pad((string) $user->id, 2, '0', STR_PAD_LEFT),
                 $user->name,
                 $user->email,
-                $user->status,
+                $statusLabel,
                 $user->role?->name ?? '-',
-                optional($user->updated_at)->format('Y-m-d H:i:s'),
+                optional($user->updated_at)->translatedFormat('d M Y, H:i') ?? '-',
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Pengguna',
             'users',
-            ['ID Pengguna', 'Nama', 'Email', 'Status', 'Peran', 'Diupdate'],
-            $rows
+            ['Nama', 'Email', 'Status', 'Peran', 'Terakhir Diupdate'],
+            $rows,
+            'landscape'
         );
     }
 

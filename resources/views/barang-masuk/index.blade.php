@@ -51,6 +51,7 @@
                     <table class="min-w-full text-sm">
                         <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                             <tr>
+                                <th class="p-6">{{ __('No') }}</th>
                                 <th class="p-6">{{ __('ID Barang Masuk') }}</th>
                                 <th class="p-6">{{ __('ID Barang') }}</th>
                                 <th class="p-6">{{ __('ID Pengguna') }}</th>
@@ -67,6 +68,7 @@
                             $penggunaCode = 'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT);
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
+                                <td class="p-6 text-slate-600">{{ $entries->firstItem() + $loop->index }}</td>
                                 <td class="p-6 font-semibold text-slate-900">{{ $entry->kode_barang_masuk }}</td>
                                 <td class="p-6 text-slate-600">{{ $entry->barang_id }}</td>
                                 <td class="p-6 text-slate-600">{{ $penggunaCode }}</td>
@@ -77,9 +79,9 @@
                                 <td class="p-6">
                                     <div class="flex items-center justify-end gap-2">
                                         @if (filled($entry->bukti_masuk_path))
-                                        <a href="{{ asset('storage/' . $entry->bukti_masuk_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Lihat Bukti') }}">
+                                        <button type="button" x-on:click="$dispatch('open-bukti-modal', { url: '{{ asset('storage/' . $entry->bukti_masuk_path) }}' })" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Lihat Bukti') }}">
                                             <x-lucide-image class="h-4 w-4" />
-                                        </a>
+                                        </button>
                                         @endif
                                         @if ($canUpdateBarangMasuk)
                                             <a href="{{ route('barang-masuk.edit', $entry) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
@@ -101,7 +103,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="8" class="px-6 py-12 text-center text-slate-500">
+                                <td colspan="9" class="px-6 py-12 text-center text-slate-500">
                                     {{ __('Belum ada data barang masuk. Klik "Tambah Barang Masuk" untuk mulai.') }}
                                 </td>
                             </tr>
@@ -112,6 +114,25 @@
 
                 <x-pagination-five :paginator="$entries" />
             </section>
+        </div>
+    </div>
+    {{-- Modal Lihat Bukti --}}
+    <div
+        x-data="{ show: false, imageUrl: '' }"
+        x-on:open-bukti-modal.window="imageUrl = $event.detail.url; show = true"
+        x-on:keydown.escape.window="show = false"
+        x-show="show"
+        x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6"
+        style="display: none;"
+    >
+        <div x-show="show" x-on:click="show = false" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-black/60"></div>
+
+        <div x-show="show" x-on:click.away="show = false" x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="relative max-h-[80vh] max-w-3xl w-full rounded-2xl bg-white p-4 shadow-xl">
+            <button type="button" x-on:click="show = false" class="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-700" aria-label="{{ __('Tutup') }}">
+                <x-lucide-x class="h-4 w-4" />
+            </button>
+            <img :src="imageUrl" alt="{{ __('Bukti Transaksi') }}" class="mx-auto max-h-[70vh] rounded-lg object-contain" />
         </div>
     </div>
 </x-app-layout>

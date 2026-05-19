@@ -46,7 +46,7 @@ test('user with pengguna read permission can access users index', function () {
     $response->assertOk();
 });
 
-test('user with laporan read permission can access laporan index', function () {
+test('user with laporan read permission can access laporan menu pages', function () {
     $role = Role::query()->create([
         'name' => 'Laporan Reader',
         'description' => 'Hanya bisa melihat laporan.',
@@ -57,12 +57,13 @@ test('user with laporan read permission can access laporan index', function () {
 
     $user = User::factory()->create(['role_id' => $role->id]);
 
-    $response = $this->actingAs($user)->get(route('laporan.index'));
-
-    $response->assertOk();
+    $this->actingAs($user)->get(route('laporan.index'))->assertOk();
+    $this->actingAs($user)->get(route('laporan.barang-masuk.index'))->assertOk();
+    $this->actingAs($user)->get(route('laporan.barang-keluar.index'))->assertOk();
+    $this->actingAs($user)->get(route('laporan.stock.index'))->assertOk();
 });
 
-test('user with laporan read permission can export laporan', function () {
+test('user with laporan read permission can export laporan pages', function () {
     $role = Role::query()->create([
         'name' => 'Laporan Exporter',
         'description' => 'Bisa export laporan.',
@@ -74,7 +75,18 @@ test('user with laporan read permission can export laporan', function () {
     $user = User::factory()->create(['role_id' => $role->id]);
 
     $response = $this->actingAs($user)->get(route('laporan.export'));
+    $response->assertOk();
+    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
+    $response = $this->actingAs($user)->get(route('laporan.barang-masuk.export'));
+    $response->assertOk();
+    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    $response = $this->actingAs($user)->get(route('laporan.barang-keluar.export'));
+    $response->assertOk();
+    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+    $response = $this->actingAs($user)->get(route('laporan.stock.export'));
     $response->assertOk();
     $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
 });

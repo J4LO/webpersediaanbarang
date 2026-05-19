@@ -3,6 +3,7 @@
         $authUser = Auth::user();
         $canCreateBarang = $authUser?->hasPermission('data_barang', 'create') ?? false;
         $canUpdateBarang = $authUser?->hasPermission('data_barang', 'update') ?? false;
+        $canDeleteBarang = $authUser?->hasPermission('data_barang', 'delete') ?? false;
     @endphp
 
     <div class="px-4 py-6 sm:px-6 lg:px-8">
@@ -50,6 +51,7 @@
                     <table class="min-w-full text-sm">
                         <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                             <tr>
+                                <th class="p-6">{{ __('No') }}</th>
                                 <th class="p-6">{{ __('Nama Barang') }}</th>
                                 <th class="p-6">{{ __('ID Barang') }}</th>
                                 <th class="p-6">{{ __('Kategori Barang') }}</th>
@@ -61,6 +63,7 @@
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($items as $item)
                             <tr class="transition hover:bg-slate-50/80">
+                                <td class="p-6 text-slate-600">{{ $items->firstItem() + $loop->index }}</td>
                                 <td class="p-6 font-semibold text-slate-900">{{ $item['name'] }}</td>
                                 <td class="p-6 font-medium text-slate-700">{{ $item['id'] }}</td>
                                 <td class="p-6 text-slate-600">{{ $item['category'] }}</td>
@@ -73,12 +76,22 @@
                                             <x-lucide-pencil class="h-4 w-4" />
                                         </a>
                                         @endif
+
+                                        @if ($canDeleteBarang)
+                                        <form method="POST" action="{{ route('barang.destroy', $item['id']) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus barang ini?') }}')">
+                                                <x-lucide-trash-2 class="h-4 w-4" />
+                                            </button>
+                                        </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-slate-500">
+                                <td colspan="7" class="px-6 py-12 text-center text-slate-500">
                                     {{ __('Data barang belum tersedia.') }}
                                 </td>
                             </tr>

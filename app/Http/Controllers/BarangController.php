@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Barang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BarangController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -78,7 +78,27 @@ class BarangController extends Controller
             ->with('status', __('Barang berhasil diperbarui.'));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function destroy(string $barangId): RedirectResponse
+    {
+        $item = $this->findItemOrFail($barangId);
+
+        $usedInMasuk = \App\Models\BarangMasuk::query()->where('barang_id', $barangId)->exists();
+        $usedInKeluar = \App\Models\BarangKeluar::query()->where('barang_id', $barangId)->exists();
+
+        if ($usedInMasuk || $usedInKeluar) {
+            return redirect()
+                ->route('barang.index')
+                ->with('status', __('Barang tidak dapat dihapus karena sudah digunakan pada transaksi.'));
+        }
+
+        $item->delete();
+
+        return redirect()
+            ->route('barang.index')
+            ->with('status', __('Barang berhasil dihapus.'));
+    }
+
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -92,14 +112,16 @@ class BarangController extends Controller
                 $item->name,
                 $item->category,
                 $item->unit,
-                (float) $item->price,
+                'Rp ' . number_format((float) $item->price, 0, ',', '.'),
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Barang',
             'barang',
-            ['ID Barang', 'Nama Barang', 'Kategori Barang', 'Satuan Barang', 'Harga Barang'],
-            $rows
+            ['ID Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Harga'],
+            $rows,
+            'landscape'
         );
     }
 

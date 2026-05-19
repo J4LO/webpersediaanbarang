@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Barang;
 use App\Models\BarangMasuk;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BarangMasukController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -129,7 +129,7 @@ class BarangMasukController extends Controller
             ->with('status', __('Data barang masuk berhasil dihapus.'));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -138,38 +138,39 @@ class BarangMasukController extends Controller
             ->latest('id')
             ->get();
 
-        $rows = $entries->map(function (BarangMasuk $entry): array {
+        $barangNames = Barang::query()->pluck('name', 'id');
+        $supplierNames = Supplier::query()->pluck('name', 'id');
+
+        $rows = $entries->map(function (BarangMasuk $entry) use ($barangNames, $supplierNames): array {
             return [
                 $entry->kode_barang_masuk,
-                $entry->barang_id,
-                'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT),
+                $barangNames->get($entry->barang_id, $entry->barang_id),
                 $entry->pengguna?->name ?? '-',
-                $entry->supplier_id,
-                $entry->supplier_name,
-                (int) $entry->jumlah_barang,
-                optional($entry->tanggal_masuk)->format('Y-m-d'),
-                (float) $entry->harga_beli,
-                (float) $entry->total_harga,
-                (float) $entry->hpp,
+                $supplierNames->get($entry->supplier_id, $entry->supplier_name ?? '-'),
+                number_format((int) $entry->jumlah_barang, 0, ',', '.'),
+                optional($entry->tanggal_masuk)->translatedFormat('d M Y') ?? '-',
+                'Rp ' . number_format((float) $entry->harga_beli, 0, ',', '.'),
+                'Rp ' . number_format((float) $entry->total_harga, 0, ',', '.'),
+                'Rp ' . number_format((float) $entry->hpp, 0, ',', '.'),
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Barang Masuk',
             'barang_masuk',
             [
-                'ID Barang Masuk',
-                'ID Barang',
-                'ID Pengguna',
-                'Nama Pengguna',
-                'ID Supplier',
-                'Nama Supplier',
-                'Jumlah Barang',
+                'Kode',
+                'Nama Barang',
+                'Pengguna',
+                'Supplier',
+                'Jumlah',
                 'Tanggal Masuk',
                 'Harga Beli',
                 'Total Harga',
                 'HPP',
             ],
-            $rows
+            $rows,
+            'landscape'
         );
     }
 

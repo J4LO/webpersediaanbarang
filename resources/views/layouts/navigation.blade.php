@@ -82,11 +82,33 @@ $sidebarItems = collect([
     ],
     [
         'label' => __('Laporan'),
-        'route' => 'laporan.index',
+        'route' => null,
         'active' => ['laporan.*'],
         'icon' => 'file-text',
-        'expandable' => false,
-        'feature' => 'laporan',
+        'expandable' => true,
+        'children' => [
+            [
+                'label' => __('Laporan Barang Masuk'),
+                'route' => 'laporan.barang-masuk.index',
+                'active' => ['laporan.barang-masuk.*'],
+                'icon' => 'arrow-down-to-line',
+                'feature' => 'laporan',
+            ],
+            [
+                'label' => __('Laporan Barang Keluar'),
+                'route' => 'laporan.barang-keluar.index',
+                'active' => ['laporan.barang-keluar.*'],
+                'icon' => 'arrow-up-from-line',
+                'feature' => 'laporan',
+            ],
+            [
+                'label' => __('Laporan Stock'),
+                'route' => 'laporan.stock.index',
+                'active' => ['laporan.stock.*'],
+                'icon' => 'archive',
+                'feature' => 'laporan',
+            ],
+        ],
     ],
     [
         'label' => __('Pengaturan'),

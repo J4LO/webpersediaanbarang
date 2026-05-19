@@ -52,6 +52,7 @@
                     <table class="min-w-full text-sm">
                         <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                             <tr>
+                                <th class="p-6">{{ __('No') }}</th>
                                 <th class="p-6">{{ __('Nama Supplier') }}</th>
                                 <th class="p-6">{{ __('ID Supplier') }}</th>
                                 <th class="p-6">{{ __('Nama Kontak') }}</th>
@@ -64,6 +65,7 @@
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($suppliers as $supplier)
                             <tr class="transition hover:bg-slate-50/80">
+                                <td class="p-6 text-slate-600">{{ $suppliers->firstItem() + $loop->index }}</td>
                                 <td class="p-6">
                                     <div class="flex items-center gap-3">
                                         <div class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-sky-100 via-indigo-100 to-purple-100 text-xs font-semibold text-slate-700">
@@ -108,7 +110,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                                <td colspan="8" class="px-6 py-12 text-center text-slate-500">
                                     {{ __('Data supplier belum tersedia.') }}
                                 </td>
                             </tr>

@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RoleController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -87,7 +87,7 @@ class RoleController extends Controller
             ->with('status', __('Peran berhasil dihapus.'));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -103,14 +103,16 @@ class RoleController extends Controller
                 $role->description ?: '-',
                 $permissionCount,
                 (int) $role->users_count,
-                optional($role->updated_at)->format('Y-m-d H:i:s'),
+                optional($role->updated_at)->translatedFormat('d M Y, H:i') ?? '-',
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Peran',
             'roles',
-            ['Nama Peran', 'Deskripsi', 'Izin Aktif', 'Jumlah Pengguna', 'Diupdate'],
-            $rows
+            ['Nama Peran', 'Deskripsi', 'Izin Aktif', 'Jumlah Pengguna', 'Terakhir Diupdate'],
+            $rows,
+            'landscape'
         );
     }
 

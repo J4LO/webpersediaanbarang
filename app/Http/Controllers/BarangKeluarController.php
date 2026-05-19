@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BarangKeluarController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -131,7 +131,7 @@ class BarangKeluarController extends Controller
             ->with('status', __('Data barang keluar berhasil dihapus.'));
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -140,32 +140,34 @@ class BarangKeluarController extends Controller
             ->latest('id')
             ->get();
 
-        $rows = $entries->map(function (BarangKeluar $entry): array {
+        $barangNames = Barang::query()->pluck('name', 'id');
+
+        $rows = $entries->map(function (BarangKeluar $entry) use ($barangNames): array {
             return [
                 $entry->kode_barang_keluar,
-                'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT),
                 $entry->pengguna?->name ?? '-',
-                $entry->barang_id,
-                (int) $entry->jumlah_keluar,
-                optional($entry->tanggal_keluar)->format('Y-m-d'),
-                (float) $entry->hpp,
-                (float) $entry->total_hpp,
+                $barangNames->get($entry->barang_id, $entry->barang_id),
+                number_format((int) $entry->jumlah_keluar, 0, ',', '.'),
+                optional($entry->tanggal_keluar)->translatedFormat('d M Y') ?? '-',
+                'Rp ' . number_format((float) $entry->hpp, 0, ',', '.'),
+                'Rp ' . number_format((float) $entry->total_hpp, 0, ',', '.'),
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Barang Keluar',
             'barang_keluar',
             [
-                'ID Barang Keluar',
-                'ID Pengguna',
-                'Nama Pengguna',
-                'ID Barang',
+                'Kode',
+                'Pengguna',
+                'Nama Barang',
                 'Jumlah Keluar',
                 'Tanggal Keluar',
                 'HPP',
                 'Total HPP',
             ],
-            $rows
+            $rows,
+            'landscape'
         );
     }
 

@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\ExportsCsv;
+use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PersediaanController extends Controller
 {
-    use ExportsCsv;
+    use ExportsPdf;
 
     public function index(Request $request): View
     {
@@ -44,7 +44,7 @@ class PersediaanController extends Controller
         ]);
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
         $stocks = $this->filteredStocks($search);
@@ -54,15 +54,17 @@ class PersediaanController extends Controller
                 $stock['inventory_id'],
                 $stock['item_id'],
                 $stock['item_name'],
-                (int) $stock['stock'],
-                (float) $stock['hpp'],
+                number_format((int) $stock['stock'], 0, ',', '.'),
+                'Rp ' . number_format((float) $stock['hpp'], 0, ',', '.'),
             ];
         })->all();
 
-        return $this->streamCsvDownload(
+        return $this->streamPdfDownload(
+            'Laporan Data Persediaan',
             'persediaan',
-            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Persediaan', 'HPP'],
-            $rows
+            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Stok', 'HPP'],
+            $rows,
+            'landscape'
         );
     }
 

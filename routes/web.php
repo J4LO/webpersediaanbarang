@@ -164,6 +164,9 @@ Route::middleware('auth')->group(function () {
     Route::match(['put', 'patch'], '/barang/{barangId}', [BarangController::class, 'update'])
         ->middleware('permission:data_barang,update')
         ->name('barang.update');
+    Route::delete('/barang/{barangId}', [BarangController::class, 'destroy'])
+        ->middleware('permission:data_barang,delete')
+        ->name('barang.destroy');
     Route::get('/barang', [BarangController::class, 'index'])
         ->middleware('permission:data_barang,read')
         ->name('barang.index');
@@ -173,12 +176,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/persediaan/export', [PersediaanController::class, 'export'])
         ->middleware('permission:data_persediaan,read')
         ->name('persediaan.export');
-    Route::get('/laporan/export', [LaporanController::class, 'export'])
-        ->middleware('permission:laporan,read')
-        ->name('laporan.export');
-    Route::get('/laporan', [LaporanController::class, 'index'])
-        ->middleware('permission:laporan,read')
-        ->name('laporan.index');
+    Route::prefix('laporan')->name('laporan.')->middleware('permission:laporan,read')->group(function () {
+        Route::get('/', [LaporanController::class, 'index'])->name('index');
+        Route::get('/export', [LaporanController::class, 'export'])->name('export');
+        Route::get('/barang-masuk', [LaporanController::class, 'barangMasukIndex'])->name('barang-masuk.index');
+        Route::get('/barang-masuk/export', [LaporanController::class, 'exportBarangMasuk'])->name('barang-masuk.export');
+        Route::get('/barang-keluar', [LaporanController::class, 'barangKeluarIndex'])->name('barang-keluar.index');
+        Route::get('/barang-keluar/export', [LaporanController::class, 'exportBarangKeluar'])->name('barang-keluar.export');
+        Route::get('/stock', [LaporanController::class, 'stockIndex'])->name('stock.index');
+        Route::get('/stock/export', [LaporanController::class, 'exportStock'])->name('stock.export');
+    });
 });
 
 require __DIR__.'/auth.php';
