@@ -39,7 +39,7 @@
 
             return labels.some((label) => this.normalizeSidebarText(label).includes(query));
         }
-    }" class="min-h-screen bg-[#eef0f4]">
+    }" class="min-h-screen bg-[#f0f0ec]">
         @include('layouts.navigation')
 
         <div class="min-h-screen lg:pl-[17.5rem]">

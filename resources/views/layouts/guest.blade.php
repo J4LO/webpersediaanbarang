@@ -14,7 +14,7 @@
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased text-slate-900 {{ (request()->routeIs('login') || request()->is('login')) ? '' : 'bg-[#eef0f4]' }}">
+<body class="font-sans antialiased text-slate-900 {{ (request()->routeIs('login') || request()->is('login')) ? '' : 'bg-[#f0f0ec]' }}">
     @php($isLoginPage = request()->routeIs('login') || request()->is('login'))
 
     <div

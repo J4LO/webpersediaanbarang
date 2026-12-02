@@ -41,7 +41,7 @@ const initSparklines = (rootElement) => {
             return;
         }
 
-        const color = canvas.dataset.sparklineColor || '#10b981';
+        const color = canvas.dataset.sparklineColor || '#508064';
 
         registerChart(
             new Chart(canvas, {
@@ -107,7 +107,7 @@ const initBrandChart = (config = {}) => {
                     {
                         label: 'Total Barang Masuk',
                         data: values,
-                        backgroundColor: '#f59e0b',
+                        backgroundColor: '#d8a858',
                         borderRadius: 6,
                         borderSkipped: false,
                         maxBarThickness: 34,
@@ -122,7 +122,7 @@ const initBrandChart = (config = {}) => {
                         display: false,
                     },
                     tooltip: {
-                        backgroundColor: '#0f172a',
+                        backgroundColor: '#284034',
                     },
                 },
                 scales: {
@@ -137,7 +137,7 @@ const initBrandChart = (config = {}) => {
                             stepSize: 10,
                         },
                         grid: {
-                            color: '#e2e8f0',
+                            color: '#e5e7e2',
                         },
                     },
                 },
@@ -163,7 +163,7 @@ const initCategoryChart = (config = {}) => {
                 datasets: [
                     {
                         data: values,
-                        backgroundColor: ['#4f8ee9', '#ef4444', '#f59e0b', '#22c55e', '#9333ea'],
+                        backgroundColor: ['#284034', '#507060', '#74ac90', '#b4d0ac', '#64746e'],
                         borderWidth: 0,
                     },
                 ],
@@ -206,7 +206,7 @@ const initOutgoingChart = (config = {}) => {
                     {
                         label: 'Total Barang Keluar',
                         data: values,
-                        backgroundColor: '#7c3aed',
+                        backgroundColor: ['#284034', '#508064', '#d8a858', '#587860', '#7ca088', '#284034', '#508064', '#d8a858'],
                         borderRadius: 999,
                         borderSkipped: false,
                         barThickness: 8,
@@ -231,7 +231,7 @@ const initOutgoingChart = (config = {}) => {
                     x: {
                         min: 0,
                         grid: {
-                            color: '#e2e8f0',
+                            color: '#e5e7e2',
                         },
                         ticks: {
                             precision: 0,
@@ -258,7 +258,7 @@ export const initDashboardCharts = () => {
 
     destroyCharts();
 
-    Chart.defaults.color = '#64748b';
+    Chart.defaults.color = '#5c665f';
     Chart.defaults.font.family = 'Figtree, ui-sans-serif, system-ui, sans-serif';
 
     initSparklines(rootElement);

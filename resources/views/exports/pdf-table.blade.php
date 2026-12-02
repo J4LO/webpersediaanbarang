@@ -20,7 +20,7 @@
         .header {
             text-align: center;
             margin-bottom: 20px;
-            border-bottom: 2px solid #5f12f2;
+            border-bottom: 2px solid #284034;
             padding-bottom: 12px;
         }
 
@@ -43,7 +43,7 @@
         }
 
         thead tr {
-            background-color: #5f12f2;
+            background-color: #284034;
             color: #ffffff;
         }
 

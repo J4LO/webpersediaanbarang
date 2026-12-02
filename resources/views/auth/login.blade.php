@@ -22,7 +22,7 @@
                 autocomplete="username"
                 required
                 autofocus
-                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400"
+                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]"
             />
             @error('email')
             <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
@@ -38,7 +38,7 @@
                     name="password"
                     autocomplete="current-password"
                     required
-                    class="block w-full rounded-xl border-slate-300 pr-10 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400"
+                    class="block w-full rounded-xl border-slate-300 pr-10 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]"
                 />
                 <button
                     type="button"
@@ -62,7 +62,7 @@
                     id="remember_me"
                     type="checkbox"
                     name="remember"
-                    class="rounded border-slate-300 text-indigo-500 shadow-sm focus:ring-indigo-400"
+                    class="rounded border-slate-300 text-[#284034] shadow-sm focus:ring-[#508064]"
                 />
                 <span>{{ __('Ingat saya') }}</span>
             </label>
@@ -70,7 +70,7 @@
             @if (Route::has('password.request'))
                 <a
                     href="{{ route('password.request') }}"
-                    class="text-sm font-medium text-indigo-600 transition hover:text-indigo-500"
+                    class="text-sm font-medium text-[#284034] transition hover:text-[#508064]"
                 >
                     {{ __('Lupa password?') }}
                 </a>
@@ -80,7 +80,7 @@
         <div class="flex justify-end">
             <button
                 type="submit"
-                class="inline-flex items-center justify-center rounded-xl bg-[#5f12f2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6] focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2"
+                class="inline-flex items-center justify-center rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329] focus:outline-none focus:ring-2 focus:ring-[#508064] focus:ring-offset-2"
             >
                 {{ __('Masuk') }}
             </button>

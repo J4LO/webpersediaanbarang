@@ -6,7 +6,7 @@
 
     <div class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
-            <a href="{{ route('suppliers.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+            <a href="{{ route('suppliers.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#284034] hover:text-[#508064]">
                 <x-lucide-arrow-left class="h-4 w-4" />
                 <span>{{ __('Kembali') }}</span>
             </a>
@@ -55,7 +55,7 @@
                     {{ __('Kembali') }}
                 </a>
                 @if ($canUpdateSupplier)
-                <a href="{{ route('suppliers.edit', $supplier['id']) }}" class="inline-flex items-center gap-2 rounded-xl bg-[#5f12f2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
+                <a href="{{ route('suppliers.edit', $supplier['id']) }}" class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
                     <x-lucide-pencil class="h-4 w-4" />
                     <span>{{ __('Edit Supplier') }}</span>
                 </a>

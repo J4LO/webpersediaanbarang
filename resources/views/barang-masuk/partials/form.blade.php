@@ -20,7 +20,7 @@
 
         <div>
             <label for="pengguna_id" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('ID Pengguna') }}</label>
-            <select id="pengguna_id" name="pengguna_id" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" required>
+            <select id="pengguna_id" name="pengguna_id" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" required>
                 <option value="">{{ __('Pilih Pengguna') }}</option>
                 @foreach ($users as $user)
                     <option value="{{ $user->id }}" @selected((string) $penggunaIdValue === (string) $user->id)>
@@ -35,7 +35,7 @@
 
         <div>
             <label for="barang_id" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Nama Barang') }}</label>
-            <select id="barang_id" name="barang_id" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" required>
+            <select id="barang_id" name="barang_id" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" required>
                 <option value="">{{ __('Pilih Nama Barang') }}</option>
                 @foreach ($items as $item)
                     <option
@@ -54,7 +54,7 @@
 
         <div>
             <label for="supplier_id" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('ID Supplier') }}</label>
-            <select id="supplier_id" name="supplier_id" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" required>
+            <select id="supplier_id" name="supplier_id" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" required>
                 <option value="">{{ __('Pilih ID Supplier') }}</option>
                 @foreach ($suppliers as $supplier)
                     <option value="{{ $supplier['id'] }}" @selected((string) $supplierIdValue === (string) $supplier['id'])>
@@ -69,7 +69,7 @@
 
         <div>
             <label for="tanggal_masuk" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Tanggal Masuk') }}</label>
-            <input id="tanggal_masuk" type="date" name="tanggal_masuk" value="{{ $tanggalMasukValue }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" required />
+            <input id="tanggal_masuk" type="date" name="tanggal_masuk" value="{{ $tanggalMasukValue }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" required />
             @error('tanggal_masuk')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
             @enderror
@@ -77,7 +77,7 @@
 
         <div>
             <label for="jumlah_barang" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Jumlah Barang') }}</label>
-            <input id="jumlah_barang" type="number" min="1" name="jumlah_barang" value="{{ $jumlahBarangValue }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" required />
+            <input id="jumlah_barang" type="number" min="1" name="jumlah_barang" value="{{ $jumlahBarangValue }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" required />
             @error('jumlah_barang')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
             @enderror
@@ -95,7 +95,7 @@
 
         <div>
             <label for="hpp" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('HPP (Harga Pokok Penjualan)') }}</label>
-            <input id="hpp" type="number" min="0" step="0.01" name="hpp" value="{{ $hppValue }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" placeholder="{{ __('Contoh: 450000') }}" required />
+            <input id="hpp" type="number" min="0" step="0.01" name="hpp" value="{{ $hppValue }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" placeholder="{{ __('Contoh: 450000') }}" required />
             @error('hpp')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
             @enderror
@@ -103,7 +103,7 @@
 
         <div class="md:col-span-2">
             <label for="bukti_masuk" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Upload Bukti Masuk (Foto, Maks. 2MB)') }}</label>
-            <input id="bukti_masuk" type="file" name="bukti_masuk" accept="image/png,image/jpeg,image/jpg,image/webp" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" />
+            <input id="bukti_masuk" type="file" name="bukti_masuk" accept="image/png,image/jpeg,image/jpg,image/webp" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-[#e6ede8] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[#284034] hover:file:bg-[#d8e4dc]" />
             <p class="mt-1 text-xs text-slate-500">{{ __('Format: JPG, JPEG, PNG, WEBP. Maksimal ukuran 2MB.') }}</p>
             @error('bukti_masuk')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
@@ -112,7 +112,7 @@
             @if ($entry->exists && filled($entry->bukti_masuk_path))
             <div class="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <img src="{{ asset('storage/' . $entry->bukti_masuk_path) }}" alt="{{ __('Bukti masuk') }}" class="h-16 w-16 rounded-lg object-cover" />
-                <a href="{{ asset('storage/' . $entry->bukti_masuk_path) }}" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                <a href="{{ asset('storage/' . $entry->bukti_masuk_path) }}" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-[#284034] hover:text-[#508064]">
                     {{ __('Lihat bukti saat ini') }}
                 </a>
             </div>
@@ -125,7 +125,7 @@
     <a href="{{ route('barang-masuk.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
         {{ __('Batal') }}
     </a>
-    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#5f12f2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
+    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
         <x-lucide-save class="h-4 w-4" />
         <span>{{ $submitLabel }}</span>
     </button>

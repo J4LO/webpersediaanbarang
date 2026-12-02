@@ -14,7 +14,7 @@ Fokus utama: konsistensi spacing, padding, tipografi, komponen tabel, form, dan 
 
 - Wrapper aplikasi:
   - `body`: `font-sans antialiased`
-  - background utama: `bg-[#eef0f4]`
+  - background utama: `bg-[#f0f0ec]`
 - Offset konten dari sidebar:
   - `lg:pl-[17.5rem]`
 - Container halaman:
@@ -64,7 +64,9 @@ Catatan:
 - Border input:
   - `border-slate-300`
 - Primary brand button:
-  - background `#5f12f2`, hover `#5310d6`
+  - background `#284034`, hover `#1f3329`
+- Soft accent / active badge:
+  - background `#e6ede8`, text `#284034`, gold accent `#d8a858`
 - Success flash:
   - `bg-emerald-50 border-emerald-200 text-emerald-700`
 
@@ -119,7 +121,7 @@ Toolbar:
   - `grid gap-x-6 gap-y-7 md:grid-cols-2`
 - Input/select:
   - `rounded-xl border-slate-300 text-sm shadow-sm`
-  - focus: `focus:border-indigo-400 focus:ring-indigo-400`
+  - focus: `focus:border-[#508064] focus:ring-[#508064]`
 - Action bawah:
   - kanan: `Batal` (outline) + `Simpan/Update` (primary)
 

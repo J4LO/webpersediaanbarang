@@ -34,7 +34,7 @@
 
             <div>
                 <label for="password" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Password') }}</label>
-                <input id="password" name="password" type="password" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400" placeholder="{{ __('Masukkan password') }}" />
+                <input id="password" name="password" type="password" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" placeholder="{{ __('Masukkan password') }}" />
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-1 text-xs font-medium text-rose-600" />
             </div>
 

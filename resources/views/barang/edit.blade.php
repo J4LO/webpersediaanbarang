@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl space-y-5">
-            <a href="{{ route('barang.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500">
+            <a href="{{ route('barang.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#284034] hover:text-[#508064]">
                 <x-lucide-arrow-left class="h-4 w-4" />
                 <span>{{ __('Kembali') }}</span>
             </a>
@@ -36,7 +36,7 @@
                                 type="text"
                                 name="name"
                                 value="{{ old('name', $item['name']) }}"
-                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400"
+                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]"
                                 required
                             />
                             @error('name')
@@ -51,7 +51,7 @@
                                 type="text"
                                 name="category"
                                 value="{{ old('category', $item['category']) }}"
-                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400"
+                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]"
                                 required
                             />
                             @error('category')
@@ -66,7 +66,7 @@
                                 type="text"
                                 name="unit"
                                 value="{{ old('unit', $item['unit']) }}"
-                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400"
+                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]"
                                 required
                             />
                             @error('unit')
@@ -83,7 +83,7 @@
                                 step="0.01"
                                 name="price"
                                 value="{{ old('price', $item['price']) }}"
-                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-indigo-400 focus:ring-indigo-400"
+                                class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]"
                                 required
                             />
                             @error('price')
@@ -97,7 +97,7 @@
                     <a href="{{ route('barang.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
                         {{ __('Batal') }}
                     </a>
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#5f12f2] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5310d6]">
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
                         <x-lucide-save class="h-4 w-4" />
                         <span>{{ __('Update Barang') }}</span>
                     </button>

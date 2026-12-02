@@ -43,7 +43,7 @@
                 @endphp
 
                 @if ($isActivePage)
-                <span class="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white">
+                <span class="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-[#284034] px-3 text-xs font-semibold text-white">
                     {{ $pageNumber }}
                 </span>
                 @else
