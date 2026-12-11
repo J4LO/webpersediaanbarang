@@ -7,7 +7,7 @@
         $canDeleteSupplier = $authUser?->hasPermission('data_supplier', 'delete') ?? false;
     @endphp
 
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             @if (session('status'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
@@ -49,49 +49,49 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('No') }}</th>
-                                <th class="p-6">{{ __('Nama Supplier') }}</th>
-                                <th class="p-6">{{ __('ID Supplier') }}</th>
-                                <th class="p-6">{{ __('Nama Kontak') }}</th>
-                                <th class="p-6">{{ __('Email') }}</th>
-                                <th class="p-6">{{ __('Alamat') }}</th>
-                                <th class="p-6">{{ __('No Telfon') }}</th>
-                                <th class="p-6 text-right">{{ __('Aksi') }}</th>
+                                <th class="whitespace-nowrap">{{ __('No') }}</th>
+                                <th>{{ __('Nama Supplier') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Supplier') }}</th>
+                                <th>{{ __('Nama Kontak') }}</th>
+                                <th>{{ __('Email') }}</th>
+                                <th>{{ __('Alamat') }}</th>
+                                <th class="whitespace-nowrap">{{ __('No Telfon') }}</th>
+                                <th class="whitespace-nowrap text-right">{{ __('Aksi') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($suppliers as $supplier)
                             <tr class="transition hover:bg-slate-50/80">
-                                <td class="p-6 text-slate-600">{{ $suppliers->firstItem() + $loop->index }}</td>
-                                <td class="p-6">
-                                    <div class="flex items-center gap-3">
-                                        <div class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#e6ede8] via-[#d8e4dc] to-[#f4ece0] text-xs font-semibold text-slate-700">
+                                <td class="whitespace-nowrap text-slate-600">{{ $suppliers->firstItem() + $loop->index }}</td>
+                                <td>
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e6ede8] via-[#d8e4dc] to-[#f4ece0] text-xs font-semibold text-slate-700">
                                             {{ strtoupper(substr($supplier['name'], 0, 1)) }}
                                         </div>
                                         <div class="min-w-0">
-                                            <p class="truncate font-semibold text-slate-900">{{ $supplier['name'] }}</p>
-                                            <p class="text-xs text-slate-500">{{ __('Profile Supplier') }}</p>
+                                            <p class="font-semibold leading-snug text-slate-900">{{ $supplier['name'] }}</p>
+                                            <p class="text-[11px] text-slate-500">{{ __('Profile Supplier') }}</p>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="p-6 font-medium text-slate-700">{{ $supplier['id'] }}</td>
-                                <td class="p-6 text-slate-600">{{ $supplier['contact_name'] }}</td>
-                                <td class="p-6 text-slate-600">{{ $supplier['email'] }}</td>
-                                <td class="p-6 text-slate-600">{{ $supplier['address'] }}</td>
-                                <td class="p-6 text-slate-600">{{ $supplier['phone'] }}</td>
-                                <td class="p-6">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="whitespace-nowrap font-medium text-slate-700">{{ $supplier['id'] }}</td>
+                                <td class="break-words text-slate-600">{{ $supplier['contact_name'] }}</td>
+                                <td class="break-all text-slate-600">{{ $supplier['email'] }}</td>
+                                <td class="break-words text-slate-600">{{ $supplier['address'] }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ $supplier['phone'] }}</td>
+                                <td class="whitespace-nowrap">
+                                    <div class="app-table-actions">
                                         @if ($canReadSupplier)
-                                        <a href="{{ route('suppliers.show', $supplier['id']) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Detail') }}">
+                                        <a href="{{ route('suppliers.show', $supplier['id']) }}" class="app-table-action-btn border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Detail') }}">
                                             <x-lucide-eye class="h-4 w-4" />
                                         </a>
                                         @endif
 
                                         @if ($canUpdateSupplier)
-                                        <a href="{{ route('suppliers.edit', $supplier['id']) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                        <a href="{{ route('suppliers.edit', $supplier['id']) }}" class="app-table-action-btn border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
                                             <x-lucide-pencil class="h-4 w-4" />
                                         </a>
                                         @endif
@@ -100,7 +100,7 @@
                                         <form method="POST" action="{{ route('suppliers.destroy', $supplier['id']) }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus supplier ini?') }}')">
+                                            <button type="submit" class="app-table-action-btn border-rose-200 text-rose-500 hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus supplier ini?') }}')">
                                                 <x-lucide-trash-2 class="h-4 w-4" />
                                             </button>
                                         </form>

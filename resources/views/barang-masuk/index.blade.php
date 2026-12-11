@@ -6,7 +6,7 @@
         $canDeleteBarangMasuk = $authUser?->hasPermission('barang_masuk', 'delete') ?? false;
     @endphp
 
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             @if (session('status'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
@@ -48,18 +48,18 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('No') }}</th>
-                                <th class="p-6">{{ __('ID Barang Masuk') }}</th>
-                                <th class="p-6">{{ __('ID Barang') }}</th>
-                                <th class="p-6">{{ __('ID Pengguna') }}</th>
-                                <th class="p-6">{{ __('ID Supplier') }}</th>
-                                <th class="p-6">{{ __('Jumlah Barang') }}</th>
-                                <th class="p-6">{{ __('Tanggal Masuk') }}</th>
-                                <th class="p-6">{{ __('Total Harga') }}</th>
-                                <th class="p-6 text-right">{{ __('Aksi') }}</th>
+                                <th class="whitespace-nowrap">{{ __('No') }}</th>
+                                <th>{{ __('ID Barang Masuk') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Barang') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Pengguna') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Supplier') }}</th>
+                                <th>{{ __('Jumlah Barang') }}</th>
+                                <th>{{ __('Tanggal Masuk') }}</th>
+                                <th>{{ __('Total Harga') }}</th>
+                                <th class="whitespace-nowrap text-right">{{ __('Aksi') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -68,23 +68,23 @@
                             $penggunaCode = 'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT);
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
-                                <td class="p-6 text-slate-600">{{ $entries->firstItem() + $loop->index }}</td>
-                                <td class="p-6 font-semibold text-slate-900">{{ $entry->kode_barang_masuk }}</td>
-                                <td class="p-6 text-slate-600">{{ $entry->barang_id }}</td>
-                                <td class="p-6 text-slate-600">{{ $penggunaCode }}</td>
-                                <td class="p-6 text-slate-600">{{ $entry->supplier_id }}</td>
-                                <td class="p-6 text-slate-600">{{ number_format((int) $entry->jumlah_barang, 0, ',', '.') }}</td>
-                                <td class="p-6 text-slate-600">{{ optional($entry->tanggal_masuk)->format('d M Y') }}</td>
-                                <td class="p-6 font-semibold text-slate-700">{{ __('Rp') }} {{ number_format((float) $entry->total_harga, 0, ',', '.') }}</td>
-                                <td class="p-6">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="whitespace-nowrap text-slate-600">{{ $entries->firstItem() + $loop->index }}</td>
+                                <td class="whitespace-nowrap font-semibold text-slate-900">{{ $entry->kode_barang_masuk }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ $entry->barang_id }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ $penggunaCode }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ $entry->supplier_id }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ number_format((int) $entry->jumlah_barang, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ optional($entry->tanggal_masuk)->format('d M Y') }}</td>
+                                <td class="whitespace-nowrap font-semibold text-slate-700">{{ __('Rp') }} {{ number_format((float) $entry->total_harga, 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap">
+                                    <div class="app-table-actions">
                                         @if (filled($entry->bukti_masuk_path))
-                                        <button type="button" x-on:click="$dispatch('open-bukti-modal', { url: '{{ asset('storage/' . $entry->bukti_masuk_path) }}' })" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Lihat Bukti') }}">
+                                        <button type="button" x-on:click="$dispatch('open-bukti-modal', { url: '{{ asset('storage/' . $entry->bukti_masuk_path) }}' })" class="app-table-action-btn border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Lihat Bukti') }}">
                                             <x-lucide-image class="h-4 w-4" />
                                         </button>
                                         @endif
                                         @if ($canUpdateBarangMasuk)
-                                            <a href="{{ route('barang-masuk.edit', $entry) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                            <a href="{{ route('barang-masuk.edit', $entry) }}" class="app-table-action-btn border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
                                                 <x-lucide-pencil class="h-4 w-4" />
                                             </a>
                                         @endif
@@ -93,7 +93,7 @@
                                             <form method="POST" action="{{ route('barang-masuk.destroy', $entry) }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus data barang masuk ini?') }}')">
+                                                <button type="submit" class="app-table-action-btn border-rose-200 text-rose-500 hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus data barang masuk ini?') }}')">
                                                     <x-lucide-trash-2 class="h-4 w-4" />
                                                 </button>
                                             </form>

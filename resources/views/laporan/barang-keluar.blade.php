@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
                 <div>
@@ -26,18 +26,18 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('No') }}</th>
-                                <th class="p-6">{{ __('ID Barang Keluar') }}</th>
-                                <th class="p-6">{{ __('ID Pengguna') }}</th>
-                                <th class="p-6">{{ __('Nama Pengguna') }}</th>
-                                <th class="p-6">{{ __('ID Barang') }}</th>
-                                <th class="p-6">{{ __('Jumlah Keluar') }}</th>
-                                <th class="p-6">{{ __('Tanggal Keluar') }}</th>
-                                <th class="p-6">{{ __('HPP') }}</th>
-                                <th class="p-6">{{ __('Total HPP') }}</th>
+                                <th class="whitespace-nowrap">{{ __('No') }}</th>
+                                <th>{{ __('ID Barang Keluar') }}</th>
+                                <th>{{ __('ID Pengguna') }}</th>
+                                <th>{{ __('Nama Pengguna') }}</th>
+                                <th>{{ __('ID Barang') }}</th>
+                                <th>{{ __('Jumlah Keluar') }}</th>
+                                <th>{{ __('Tanggal Keluar') }}</th>
+                                <th class="whitespace-nowrap">{{ __('HPP') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Total HPP') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -46,15 +46,15 @@
                                     $penggunaCode = 'P' . str_pad((string) $entry->pengguna_id, 2, '0', STR_PAD_LEFT);
                                 @endphp
                                 <tr class="transition hover:bg-slate-50/80">
-                                    <td class="p-6 text-slate-600">{{ $entries->firstItem() + $loop->index }}</td>
-                                    <td class="p-6 font-semibold text-slate-900">{{ $entry->kode_barang_keluar }}</td>
-                                    <td class="p-6 text-slate-600">{{ $penggunaCode }}</td>
-                                    <td class="p-6 text-slate-600">{{ $entry->pengguna?->name ?? '-' }}</td>
-                                    <td class="p-6 text-slate-600">{{ $entry->barang_id }}</td>
-                                    <td class="p-6 text-slate-600">{{ number_format((int) $entry->jumlah_keluar, 0, ',', '.') }}</td>
-                                    <td class="p-6 text-slate-600">{{ optional($entry->tanggal_keluar)->format('d M Y') }}</td>
-                                    <td class="p-6 text-slate-700">{{ __('Rp') }} {{ number_format((float) $entry->hpp, 0, ',', '.') }}</td>
-                                    <td class="p-6 font-semibold text-slate-700">{{ __('Rp') }} {{ number_format((float) $entry->total_hpp, 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ $entries->firstItem() + $loop->index }}</td>
+                                    <td class="whitespace-nowrap font-semibold text-slate-900">{{ $entry->kode_barang_keluar }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ $penggunaCode }}</td>
+                                    <td class="break-words text-slate-600">{{ $entry->pengguna?->name ?? '-' }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ $entry->barang_id }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ number_format((int) $entry->jumlah_keluar, 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ optional($entry->tanggal_keluar)->format('d M Y') }}</td>
+                                    <td class="whitespace-nowrap text-slate-700">{{ __('Rp') }} {{ number_format((float) $entry->hpp, 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap font-semibold text-slate-700">{{ __('Rp') }} {{ number_format((float) $entry->total_hpp, 0, ',', '.') }}</td>
                                 </tr>
                             @empty
                                 <tr>

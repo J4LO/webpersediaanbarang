@@ -6,7 +6,7 @@
         $canDeleteUser = $authUser?->hasPermission('pengguna', 'delete') ?? false;
     @endphp
 
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             @if (session('status'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
@@ -48,16 +48,16 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('Nama') }}</th>
-                                <th class="p-6">{{ __('ID Pengguna') }}</th>
-                                <th class="p-6">{{ __('Email') }}</th>
-                                <th class="p-6">{{ __('Password') }}</th>
-                                <th class="p-6">{{ __('Status') }}</th>
-                                <th class="p-6">{{ __('Peran') }}</th>
-                                <th class="p-6 text-right">{{ __('Aksi') }}</th>
+                                <th>{{ __('Nama') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Pengguna') }}</th>
+                                <th>{{ __('Email') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Password') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Status') }}</th>
+                                <th>{{ __('Peran') }}</th>
+                                <th class="whitespace-nowrap text-right">{{ __('Aksi') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -67,29 +67,29 @@
                             $isActive = $user->status === 'active';
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
-                                <td class="p-6">
-                                    <div class="flex items-center gap-3">
-                                        <div class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
+                                <td>
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
                                             {{ strtoupper(substr($user->name, 0, 1)) }}
                                         </div>
-                                        <span class="font-semibold text-slate-900">{{ $user->name }}</span>
+                                        <span class="break-words font-semibold text-slate-900">{{ $user->name }}</span>
                                     </div>
                                 </td>
-                                <td class="p-6">{{ $userCode }}</td>
-                                <td class="p-6 text-slate-600">{{ $user->email }}</td>
-                                <td class="p-6 text-slate-400">********</td>
-                                <td class="p-6">
+                                <td class="whitespace-nowrap">{{ $userCode }}</td>
+                                <td class="break-all text-slate-600">{{ $user->email }}</td>
+                                <td class="whitespace-nowrap text-slate-400">********</td>
+                                <td class="whitespace-nowrap">
                                     <span @class([ 'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold' , 'bg-emerald-50 text-emerald-700'=> $isActive,
                                         'bg-slate-100 text-slate-500' => ! $isActive,
                                         ])>
                                         {{ $isActive ? __('Active') : __('Inactive') }}
                                     </span>
                                 </td>
-                                <td class="p-6 text-slate-600">{{ $user->role?->name ?? '-' }}</td>
-                                <td class="p-6">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="break-words text-slate-600">{{ $user->role?->name ?? '-' }}</td>
+                                <td class="whitespace-nowrap">
+                                    <div class="app-table-actions">
                                         @if ($canUpdateUser)
-                                            <a href="{{ route('users.edit', $user) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                            <a href="{{ route('users.edit', $user) }}" class="app-table-action-btn border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
                                                 <x-lucide-pencil class="h-4 w-4" />
                                             </a>
                                         @endif
@@ -98,7 +98,7 @@
                                             <form method="POST" action="{{ route('users.destroy', $user) }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus pengguna ini?') }}')">
+                                                <button type="submit" class="app-table-action-btn border-rose-200 text-rose-500 hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus pengguna ini?') }}')">
                                                     <x-lucide-trash-2 class="h-4 w-4" />
                                                 </button>
                                             </form>

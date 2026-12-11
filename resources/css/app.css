@@ -5,3 +5,30 @@
 [x-cloak] {
     display: none !important;
 }
+
+@layer components {
+    .table-page-shell {
+        @apply px-4 py-6 sm:px-6 lg:pl-1.5 lg:pr-4;
+    }
+
+    .app-table {
+        @apply w-full text-xs xl:text-[13px];
+    }
+
+    .app-table thead {
+        @apply bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500;
+    }
+
+    .app-table thead th,
+    .app-table tbody td:not([colspan]) {
+        @apply px-2 py-3.5 align-middle first:pl-4 last:pr-4 xl:px-2.5 2xl:px-4;
+    }
+
+    .app-table-actions {
+        @apply flex items-center justify-end gap-1.5;
+    }
+
+    .app-table-action-btn {
+        @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition xl:h-8 xl:w-8;
+    }
+}

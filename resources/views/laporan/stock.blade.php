@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
                 <div>
@@ -26,26 +26,26 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('No') }}</th>
-                                <th class="p-6">{{ __('ID Persediaan') }}</th>
-                                <th class="p-6">{{ __('ID Barang') }}</th>
-                                <th class="p-6">{{ __('Nama Barang') }}</th>
-                                <th class="p-6">{{ __('Persediaan') }}</th>
-                                <th class="p-6">{{ __('HPP') }}</th>
+                                <th class="whitespace-nowrap">{{ __('No') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Persediaan') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Barang') }}</th>
+                                <th>{{ __('Nama Barang') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Persediaan') }}</th>
+                                <th class="whitespace-nowrap">{{ __('HPP') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($stocks as $stock)
                                 <tr class="transition hover:bg-slate-50/80">
-                                    <td class="p-6 text-slate-600">{{ $stocks->firstItem() + $loop->index }}</td>
-                                    <td class="p-6 font-medium text-slate-700">{{ $stock['inventory_id'] }}</td>
-                                    <td class="p-6 text-slate-600">{{ $stock['item_id'] }}</td>
-                                    <td class="p-6 font-semibold text-slate-900">{{ $stock['item_name'] }}</td>
-                                    <td class="p-6 text-slate-600">{{ number_format($stock['stock'], 0, ',', '.') }}</td>
-                                    <td class="p-6 text-slate-700">{{ __('Rp') }} {{ number_format($stock['hpp'], 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ $stocks->firstItem() + $loop->index }}</td>
+                                    <td class="whitespace-nowrap font-medium text-slate-700">{{ $stock['inventory_id'] }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ $stock['item_id'] }}</td>
+                                    <td class="break-words font-semibold text-slate-900">{{ $stock['item_name'] }}</td>
+                                    <td class="whitespace-nowrap text-slate-600">{{ number_format($stock['stock'], 0, ',', '.') }}</td>
+                                    <td class="whitespace-nowrap text-slate-700">{{ __('Rp') }} {{ number_format($stock['hpp'], 0, ',', '.') }}</td>
                                 </tr>
                             @empty
                                 <tr>

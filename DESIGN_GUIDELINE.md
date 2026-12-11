@@ -18,7 +18,8 @@ Fokus utama: konsistensi spacing, padding, tipografi, komponen tabel, form, dan 
 - Offset konten dari sidebar:
   - `lg:pl-[17.5rem]`
 - Container halaman:
-  - `px-4 py-6 sm:px-6 lg:px-8`
+  - Halaman umum / form: `px-4 py-6 sm:px-6 lg:px-8`
+  - Halaman list/tabel (`.table-page-shell`): `px-4 py-6 sm:px-6 lg:pl-1.5 lg:pr-4` (memanfaatkan ruang samping sidebar agar tabel tidak perlu di-scroll horizontal di desktop/laptop)
   - `mx-auto max-w-7xl`
   - `space-y-5` sebagai jarak vertikal antar section utama
 
@@ -26,16 +27,17 @@ Fokus utama: konsistensi spacing, padding, tipografi, komponen tabel, form, dan 
 
 Gunakan ini sebagai default:
 
-- `p-6`: default padding card, toolbar, cell tabel utama
-- `px-6 py-6`: toolbar/header area di atas tabel
+- `p-6`: default padding card dan form
+- `px-6 py-5` atau `px-6 py-6`: toolbar/header area di atas tabel
+- `px-2 py-3.5 first:pl-4 last:pr-4 xl:px-2.5 2xl:px-4`: padding cell tabel pada `.app-table` agar seluruh kolom muat di layar desktop/laptop tanpa scrollbar horizontal
 - `px-4 py-3`: elemen compact (flash message kecil, pagination container)
-- `gap-2`: jarak kecil antar tombol/icon
+- `gap-2`: jarak kecil antar tombol/icon (`gap-1.5` pada tombol aksi tabel `.app-table-actions`)
 - `gap-3`: jarak antar elemen toolbar
 - `gap-5`: jarak antar blok section/form
 - `gap-x-6 gap-y-7`: grid input form (agar input tidak terlalu rapat)
 
 Catatan:
-- Untuk halaman list, utamakan `p-6` pada header kolom dan isi baris.
+- Untuk halaman list, gunakan class `.app-table` (didefinisikan di `resources/css/app.css`) agar spacing seluruh tabel konsisten dan proporsional.
 - Jangan campur terlalu banyak variasi spacing dalam satu komponen.
 
 ## 4. Tipografi
@@ -104,14 +106,16 @@ Toolbar:
 - Wrapper:
   - `overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm`
 - Table:
-  - `min-w-full text-sm`
+  - `.app-table` (`w-full text-xs xl:text-[13px]`) di dalam `<div class="overflow-x-auto">` sebagai fallback mobile
 - Head:
-  - `bg-slate-50`
+  - `bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500`
 - Cell standar:
-  - `p-6`
+  - `px-2 py-3.5 align-middle first:pl-4 last:pr-4 xl:px-2.5 2xl:px-4` (otomatis dari `.app-table`)
+  - Gunakan `whitespace-nowrap` pada kolom kode/nomor/tanggal/nominal/aksi dan `break-all` / `break-words` pada teks panjang (email/alamat) agar tabel tidak memicu scroll horizontal di desktop/laptop
 - Kolom aksi:
   - `text-right`
-  - tombol icon 36x36 (`h-9 w-9`) dengan border halus
+  - wrapper `.app-table-actions` (`gap-1.5`)
+  - tombol icon `.app-table-action-btn` (`h-7 w-7 xl:h-8 xl:w-8`) dengan border halus
 
 ## 9. Pattern Form (Create/Edit)
 
@@ -166,3 +170,6 @@ Jika ada request desain baru:
 - Default ke guideline ini.
 - Jika user minta deviasi, dokumentasikan perubahan rule di file ini.
 - Jangan ubah style global secara mendadak tanpa update guideline.
+
+Riwayat perubahan rule:
+- **Compact Table Layout (Opsi 1):** Container halaman tabel memakai `.table-page-shell` dan tabel memakai `.app-table` agar seluruh kolom tampil penuh tanpa horizontal scroll pada layar desktop/laptop standar.

@@ -6,7 +6,7 @@
         $canDeleteRole = $authUser?->hasPermission('peran', 'delete') ?? false;
     @endphp
 
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             @if (session('status'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
@@ -48,15 +48,15 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('No') }}</th>
-                                <th class="p-6">{{ __('Nama Peran') }}</th>
-                                <th class="p-6">{{ __('Deskripsi') }}</th>
-                                <th class="p-6">{{ __('Izin Aktif') }}</th>
-                                <th class="p-6">{{ __('Diupdate') }}</th>
-                                <th class="px-4 py-3 text-right">{{ __('Aksi') }}</th>
+                                <th class="whitespace-nowrap">{{ __('No') }}</th>
+                                <th>{{ __('Nama Peran') }}</th>
+                                <th>{{ __('Deskripsi') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Izin Aktif') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Diupdate') }}</th>
+                                <th class="whitespace-nowrap text-right">{{ __('Aksi') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -65,24 +65,24 @@
                             $permissionCount = collect($role->permissions)->flatten()->filter()->count();
                             @endphp
                             <tr class="transition hover:bg-slate-50/80">
-                                <td class="p-6">{{ $roles->firstItem() + $loop->index }}</td>
-                                <td class="p-6">
+                                <td class="whitespace-nowrap">{{ $roles->firstItem() + $loop->index }}</td>
+                                <td>
                                     <div class="font-semibold text-slate-900">{{ $role->name }}</div>
-                                    <div class="mt-1 text-xs text-slate-500">
+                                    <div class="mt-0.5 text-[11px] text-slate-500">
                                         {{ __('Dipakai oleh :count pengguna', ['count' => $role->users_count]) }}
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-slate-500">{{ $role->description ?: '-' }}</td>
-                                <td class="p-6">
+                                <td class="break-words text-slate-500">{{ $role->description ?: '-' }}</td>
+                                <td class="whitespace-nowrap">
                                     <span class="inline-flex rounded-full bg-[#e6ede8] px-2.5 py-1 text-xs font-semibold text-[#284034]">
                                         {{ $permissionCount }} {{ __('izin') }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-slate-500">{{ optional($role->updated_at)->format('d M Y, H:i') }}</td>
-                                <td class="p-6">
-                                    <div class="flex items-center justify-end gap-2">
+                                <td class="whitespace-nowrap text-slate-500">{{ optional($role->updated_at)->format('d M Y, H:i') }}</td>
+                                <td class="whitespace-nowrap">
+                                    <div class="app-table-actions">
                                         @if ($canUpdateRole)
-                                            <a href="{{ route('roles.edit', $role) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
+                                            <a href="{{ route('roles.edit', $role) }}" class="app-table-action-btn border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="{{ __('Edit') }}">
                                                 <x-lucide-pencil class="h-4 w-4" />
                                             </a>
                                         @endif
@@ -91,7 +91,7 @@
                                             <form method="POST" action="{{ route('roles.destroy', $role) }}">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 text-rose-500 transition hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus peran ini?') }}')">
+                                                <button type="submit" class="app-table-action-btn border-rose-200 text-rose-500 hover:bg-rose-50" aria-label="{{ __('Hapus') }}" onclick="return confirm('{{ __('Hapus peran ini?') }}')">
                                                     <x-lucide-trash-2 class="h-4 w-4" />
                                                 </button>
                                             </form>

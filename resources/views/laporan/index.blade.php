@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
+    <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
             <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
                 <div>
@@ -58,32 +58,32 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-sm">
-                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <table class="app-table">
+                        <thead>
                             <tr>
-                                <th class="p-6">{{ __('Kode Transaksi') }}</th>
-                                <th class="p-6">{{ __('Jenis') }}</th>
-                                <th class="p-6">{{ __('ID Barang') }}</th>
-                                <th class="p-6">{{ __('Jumlah') }}</th>
-                                <th class="p-6">{{ __('Tanggal') }}</th>
-                                <th class="p-6">{{ __('Nilai') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Kode Transaksi') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Jenis') }}</th>
+                                <th class="whitespace-nowrap">{{ __('ID Barang') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Jumlah') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Tanggal') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Nilai') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($transactions as $transaction)
                             <tr class="transition hover:bg-slate-50/80">
-                                <td class="p-6 font-semibold text-slate-900">{{ $transaction['code'] }}</td>
-                                <td class="p-6">
+                                <td class="whitespace-nowrap font-semibold text-slate-900">{{ $transaction['code'] }}</td>
+                                <td class="whitespace-nowrap">
                                     <span @class([ 'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold' , 'bg-emerald-50 text-emerald-700'=> $transaction['type'] === 'Masuk',
                                         'bg-amber-50 text-amber-700' => $transaction['type'] === 'Keluar',
                                         ])>
                                         {{ $transaction['type'] }}
                                     </span>
                                 </td>
-                                <td class="p-6 text-slate-600">{{ $transaction['item_id'] }}</td>
-                                <td class="p-6 text-slate-600">{{ number_format($transaction['quantity'], 0, ',', '.') }}</td>
-                                <td class="p-6 text-slate-600">{{ $transaction['date_label'] }}</td>
-                                <td class="p-6 font-semibold text-slate-700">{{ __('Rp') }} {{ number_format($transaction['value'], 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ $transaction['item_id'] }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ number_format($transaction['quantity'], 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap text-slate-600">{{ $transaction['date_label'] }}</td>
+                                <td class="whitespace-nowrap font-semibold text-slate-700">{{ __('Rp') }} {{ number_format($transaction['value'], 0, ',', '.') }}</td>
                             </tr>
                             @empty
                             <tr>
