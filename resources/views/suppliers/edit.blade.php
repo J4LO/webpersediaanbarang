@@ -6,10 +6,10 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Edit Supplier') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Perbarui informasi supplier yang dipilih.') }}</p>
-            </section>
+            </x-page-header>
 
             <form method="POST" action="{{ route('suppliers.update', $supplier['id']) }}" class="space-y-5">
                 @csrf

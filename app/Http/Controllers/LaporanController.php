@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ExportsPdf;
-use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
-use App\Models\Supplier;
+use App\Services\InventoryStockService;
+use App\Support\InventoryDate;
+use App\Support\InventoryDisplay;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -40,6 +41,7 @@ class LaporanController extends Controller
         return view('laporan.barang-masuk', [
             'entries' => $entries,
             'search' => $search,
+            'summary' => $this->transactionSummary($this->barangMasukQuery($search), 'total_harga'),
         ]);
     }
 
@@ -51,39 +53,20 @@ class LaporanController extends Controller
             ->latest('id')
             ->get();
 
-        $barangNames = Barang::query()->pluck('name', 'id');
-        $supplierNames = Supplier::query()->pluck('name', 'id');
-
-        $rows = $entries->map(function (BarangMasuk $entry) use ($barangNames, $supplierNames): array {
-            return [
-                $entry->kode_barang_masuk,
-                $barangNames->get($entry->barang_id, $entry->barang_id),
-                $entry->pengguna?->name ?? '-',
-                $supplierNames->get($entry->supplier_id, $entry->supplier_name ?? '-'),
-                number_format((int) $entry->jumlah_barang, 0, ',', '.'),
-                optional($entry->tanggal_masuk)->translatedFormat('d M Y') ?? '-',
-                'Rp ' . number_format((float) $entry->harga_beli, 0, ',', '.'),
-                'Rp ' . number_format((float) $entry->total_harga, 0, ',', '.'),
-                'Rp ' . number_format((float) $entry->hpp, 0, ',', '.'),
-            ];
-        })->all();
+        $rows = $entries->map(fn (BarangMasuk $entry): array => [
+            $entry->displayCode(), $entry->barang_id, $entry->barang?->name ?? '-',
+            $entry->pengguna?->name ?? '-', $entry->supplier?->name ?? $entry->supplier_name ?? '-',
+            number_format((int) $entry->jumlah_barang, 0, ',', '.'),
+            InventoryDisplay::date($entry->tanggal_masuk).($entry->reversed_at ? ' (Dibatalkan)' : ''),
+            InventoryDisplay::rupiah($entry->total_harga),
+        ])->all();
 
         return $this->streamPdfDownload(
-            'Laporan Barang Masuk',
-            'laporan_barang_masuk',
-            [
-                'Kode',
-                'Nama Barang',
-                'Pengguna',
-                'Supplier',
-                'Jumlah',
-                'Tanggal Masuk',
-                'Harga Beli',
-                'Total Harga',
-                'HPP',
-            ],
-            $rows,
-            'landscape'
+            'Laporan Barang Masuk', 'laporan_barang_masuk',
+            ['ID Barang Masuk', 'ID Barang', 'Nama Barang', 'Pengguna', 'Supplier', 'Jumlah Barang', 'Tanggal Masuk', 'Total Harga'],
+            $rows, 'landscape',
+            $this->reportColumns([12, 9, 17, 12, 14, 8, 11, 13], [5], [7]),
+            $this->transactionSummary($this->barangMasukQuery($search), 'total_harga')
         );
     }
 
@@ -99,6 +82,7 @@ class LaporanController extends Controller
         return view('laporan.barang-keluar', [
             'entries' => $entries,
             'search' => $search,
+            'summary' => $this->transactionSummary($this->barangKeluarQuery($search), 'total_hpp'),
         ]);
     }
 
@@ -110,34 +94,20 @@ class LaporanController extends Controller
             ->latest('id')
             ->get();
 
-        $barangNames = Barang::query()->pluck('name', 'id');
-
-        $rows = $entries->map(function (BarangKeluar $entry) use ($barangNames): array {
-            return [
-                $entry->kode_barang_keluar,
-                $entry->pengguna?->name ?? '-',
-                $barangNames->get($entry->barang_id, $entry->barang_id),
-                number_format((int) $entry->jumlah_keluar, 0, ',', '.'),
-                optional($entry->tanggal_keluar)->translatedFormat('d M Y') ?? '-',
-                'Rp ' . number_format((float) $entry->hpp, 0, ',', '.'),
-                'Rp ' . number_format((float) $entry->total_hpp, 0, ',', '.'),
-            ];
-        })->all();
+        $rows = $entries->map(fn (BarangKeluar $entry): array => [
+            $entry->displayCode(), $entry->pengguna?->name ?? '-', $entry->barang_id,
+            $entry->barang?->name ?? '-', number_format((int) $entry->jumlah_keluar, 0, ',', '.'),
+            InventoryDisplay::date($entry->tanggal_keluar).($entry->reversed_at ? ' (Dibatalkan)' : ''),
+            InventoryDisplay::unitHpp($entry->total_hpp, (int) $entry->jumlah_keluar),
+            InventoryDisplay::rupiah($entry->total_hpp),
+        ])->all();
 
         return $this->streamPdfDownload(
-            'Laporan Barang Keluar',
-            'laporan_barang_keluar',
-            [
-                'Kode',
-                'Pengguna',
-                'Nama Barang',
-                'Jumlah Keluar',
-                'Tanggal Keluar',
-                'HPP',
-                'Total HPP',
-            ],
-            $rows,
-            'landscape'
+            'Laporan Barang Keluar', 'laporan_barang_keluar',
+            ['ID Barang Keluar', 'Pengguna', 'ID Barang', 'Nama Barang', 'Jumlah Keluar', 'Tanggal Keluar', 'HPP per Unit', 'Total HPP'],
+            $rows, 'landscape',
+            $this->reportColumns([12, 13, 9, 17, 8, 11, 13, 13], [4], [6, 7]),
+            $this->transactionSummary($this->barangKeluarQuery($search), 'total_hpp')
         );
     }
 
@@ -179,14 +149,15 @@ class LaporanController extends Controller
                 $stock['item_id'],
                 $stock['item_name'],
                 number_format((int) $stock['stock'], 0, ',', '.'),
-                'Rp ' . number_format((float) $stock['hpp'], 0, ',', '.'),
+                ($stock['fifo_ready'] ? InventoryDisplay::rupiah($stock['hpp']) : 'Belum direkonsiliasi'),
+                $stock['inventory_value'] === null ? '-' : InventoryDisplay::rupiah($stock['inventory_value']),
             ];
         })->all();
 
         return $this->streamPdfDownload(
             'Laporan Stock Persediaan',
             'laporan_stock',
-            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Stok', 'HPP'],
+            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Stok', 'HPP rata-rata saldo', 'Nilai Persediaan'],
             $rows,
             'landscape'
         );
@@ -195,7 +166,7 @@ class LaporanController extends Controller
     private function barangMasukQuery(string $search): Builder
     {
         return BarangMasuk::query()
-            ->with('pengguna:id,name')
+            ->with(['pengguna:id,name', 'barang:id,name', 'supplier:id,name'])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $innerQuery) use ($search): void {
                     $innerQuery
@@ -205,6 +176,12 @@ class LaporanController extends Controller
                         ->orWhere('supplier_name', 'like', "%{$search}%")
                         ->orWhere('jumlah_barang', 'like', "%{$search}%")
                         ->orWhere('tanggal_masuk', 'like', "%{$search}%")
+                        ->when(InventoryDate::tryParse($search), fn ($dates, $day) => $dates->orWhere('tanggal_masuk', $day->format('Y-m-d')))
+                        ->when(preg_match('/^BM-(\d{1,19})$/i', $search, $matches) === 1, function ($idQuery) use ($matches): void {
+                            $idQuery->orWhere('id', ltrim($matches[1], '0') ?: '0');
+                        })
+                        ->orWhereHas('supplier', fn ($suppliers) => $suppliers->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('barang', fn ($items) => $items->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('pengguna', function (Builder $userQuery) use ($search): void {
                             $userQuery->where('name', 'like', "%{$search}%");
                         });
@@ -215,7 +192,7 @@ class LaporanController extends Controller
     private function barangKeluarQuery(string $search): Builder
     {
         return BarangKeluar::query()
-            ->with('pengguna:id,name')
+            ->with(['pengguna:id,name', 'barang:id,name'])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $innerQuery) use ($search): void {
                     $innerQuery
@@ -223,11 +200,34 @@ class LaporanController extends Controller
                         ->orWhere('barang_id', 'like', "%{$search}%")
                         ->orWhere('jumlah_keluar', 'like', "%{$search}%")
                         ->orWhere('tanggal_keluar', 'like', "%{$search}%")
+                        ->when(InventoryDate::tryParse($search), fn ($dates, $day) => $dates->orWhere('tanggal_keluar', $day->format('Y-m-d')))
+                        ->when(preg_match('/^BK-(\d{1,19})$/i', $search, $matches) === 1, function ($idQuery) use ($matches): void {
+                            $idQuery->orWhere('id', ltrim($matches[1], '0') ?: '0');
+                        })
+                        ->orWhereHas('barang', fn ($items) => $items->where('name', 'like', "%{$search}%"))
                         ->orWhereHas('pengguna', function (Builder $userQuery) use ($search): void {
                             $userQuery->where('name', 'like', "%{$search}%");
                         });
                 });
             });
+    }
+
+    private function transactionSummary(Builder $query, string $amountColumn): array
+    {
+        $column = match ($amountColumn) {
+            'total_harga' => 'total_harga',
+            'total_hpp' => 'total_hpp',
+        };
+        $summary = (clone $query)->toBase()->selectRaw("COUNT(CASE WHEN reversed_at IS NULL THEN 1 END) AS active_count, COUNT(CASE WHEN reversed_at IS NOT NULL THEN 1 END) AS cancelled_count, COALESCE(SUM(CASE WHEN reversed_at IS NULL THEN {$column} ELSE 0 END), 0) AS active_total")->first();
+
+        return ['active_count' => (int) $summary->active_count, 'cancelled_count' => (int) $summary->cancelled_count,
+            'active_total' => (string) $summary->active_total, 'amount_label' => $column === 'total_hpp' ? 'Total HPP Aktif' : 'Total Harga Aktif'];
+    }
+
+    private function reportColumns(array $widths, array $center, array $right): array
+    {
+        return array_map(fn ($index, $width): array => ['width' => $width.'%',
+            'align' => in_array($index, $center, true) ? 'center' : (in_array($index, $right, true) ? 'right' : 'left')], array_keys($widths), $widths);
     }
 
     private function filteredStocks(string $search): Collection
@@ -248,62 +248,13 @@ class LaporanController extends Controller
 
     private function stockData(): Collection
     {
-        $incomingTotals = BarangMasuk::query()
-            ->select('barang_id')
-            ->selectRaw('SUM(jumlah_barang) as total_masuk')
-            ->groupBy('barang_id');
-
-        $outgoingTotals = BarangKeluar::query()
-            ->select('barang_id')
-            ->selectRaw('SUM(jumlah_keluar) as total_keluar')
-            ->groupBy('barang_id');
-
-        $latestHppSubquery = BarangMasuk::query()
-            ->select('hpp')
-            ->whereColumn('barang_id', 'barangs.id')
-            ->orderByDesc('tanggal_masuk')
-            ->orderByDesc('id')
-            ->limit(1);
-
-        $stocks = Barang::query()
-            ->leftJoinSub($incomingTotals, 'incoming_totals', function ($join): void {
-                $join->on('barangs.id', '=', 'incoming_totals.barang_id');
-            })
-            ->leftJoinSub($outgoingTotals, 'outgoing_totals', function ($join): void {
-                $join->on('barangs.id', '=', 'outgoing_totals.barang_id');
-            })
-            ->select([
-                'barangs.id as item_id',
-                'barangs.name as item_name',
-                'barangs.price as item_price',
-            ])
-            ->selectRaw('COALESCE(incoming_totals.total_masuk, 0) as total_masuk')
-            ->selectRaw('COALESCE(outgoing_totals.total_keluar, 0) as total_keluar')
-            ->selectSub($latestHppSubquery, 'latest_hpp')
-            ->orderBy('barangs.id')
-            ->get();
-
-        return $stocks
-            ->values()
-            ->map(function (object $stock): array {
-                $totalMasuk = (int) $stock->total_masuk;
-                $totalKeluar = (int) $stock->total_keluar;
-                $itemId = (string) $stock->item_id;
-
-                return [
-                    'inventory_id' => $this->generateInventoryId($itemId),
-                    'item_id' => $itemId,
-                    'item_name' => (string) $stock->item_name,
-                    'stock' => $totalMasuk - $totalKeluar,
-                    'hpp' => (float) ($stock->latest_hpp ?? $stock->item_price ?? 0),
-                ];
-            });
+        return app(InventoryStockService::class)->rows();
     }
 
     private function generateInventoryId(string $itemId): string
     {
         if (preg_match('/^BRG-(\d+)$/', $itemId, $matches) === 1) {
-            return 'INV-' . str_pad((string) ((int) $matches[1]), 3, '0', STR_PAD_LEFT);
+            return 'INV-'.str_pad((string) ((int) $matches[1]), 3, '0', STR_PAD_LEFT);
         }
 
         $fallback = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $itemId));
@@ -312,6 +263,6 @@ class LaporanController extends Controller
             return 'INV-000';
         }
 
-        return 'INV-' . $fallback;
+        return 'INV-'.$fallback;
     }
 }

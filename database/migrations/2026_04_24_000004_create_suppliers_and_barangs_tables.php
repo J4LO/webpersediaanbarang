@@ -28,6 +28,11 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        // Preserve only imported masters when initializing a clean database.
+        if (config('inventory.importing_master', false)) {
+            return;
+        }
+
         $now = now();
 
         DB::table('suppliers')->insert([

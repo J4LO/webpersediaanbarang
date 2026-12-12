@@ -6,10 +6,10 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Edit Pengguna') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Perbarui data pengguna, status, dan perannya.') }}</p>
-            </section>
+            </x-page-header>
 
             <form method="POST" action="{{ route('users.update', $user) }}" class="space-y-5">
                 @csrf

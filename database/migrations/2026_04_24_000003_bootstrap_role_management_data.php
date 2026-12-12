@@ -8,6 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // A clean initialization imports the original roles without sample data.
+        if (config('inventory.importing_master', false)) {
+            return;
+        }
+
         $now = now();
 
         foreach ($this->roleDefinitions() as $definition) {

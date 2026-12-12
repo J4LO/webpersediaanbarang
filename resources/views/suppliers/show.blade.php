@@ -11,10 +11,10 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Detail Supplier') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Lihat informasi lengkap supplier.') }}</p>
-            </section>
+            </x-page-header>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="grid gap-x-6 gap-y-7 md:grid-cols-2">

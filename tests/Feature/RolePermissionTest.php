@@ -76,19 +76,19 @@ test('user with laporan read permission can export laporan pages', function () {
 
     $response = $this->actingAs($user)->get(route('laporan.export'));
     $response->assertOk();
-    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $response->assertHeader('content-type', 'application/pdf');
 
     $response = $this->actingAs($user)->get(route('laporan.barang-masuk.export'));
     $response->assertOk();
-    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $response->assertHeader('content-type', 'application/pdf');
 
     $response = $this->actingAs($user)->get(route('laporan.barang-keluar.export'));
     $response->assertOk();
-    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $response->assertHeader('content-type', 'application/pdf');
 
     $response = $this->actingAs($user)->get(route('laporan.stock.export'));
     $response->assertOk();
-    $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    $response->assertHeader('content-type', 'application/pdf');
 });
 
 test('role can be created updated and deleted with proper permissions', function () {

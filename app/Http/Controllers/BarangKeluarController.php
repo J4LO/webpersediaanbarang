@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
-use App\Models\BarangMasuk;
-use App\Models\User;
+use App\Services\FifoInventoryService;
+use App\Services\InventoryPostingRequest;
+use App\Support\InventoryDate;
+use App\Support\InventoryDisplay;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,98 +39,61 @@ class BarangKeluarController extends Controller
     public function create(): View
     {
         return view('barang-keluar.create', [
-            'entry' => new BarangKeluar(),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
+            'entry' => new BarangKeluar,
+            'keyedPosting' => InventoryPostingRequest::available(),
             'items' => $this->itemOptions(),
-            'generatedCode' => $this->generateKodeBarangKeluar(),
+            'generatedCode' => __('Otomatis saat disimpan'),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $this->validatePayload($request);
-        $this->ensureStockIsSufficient(
-            (string) $validated['barang_id'],
-            (int) $validated['jumlah_keluar']
-        );
-        $computed = $this->computedValues($validated);
-
-        $payload = [
-            'kode_barang_keluar' => $this->generateKodeBarangKeluar(),
-            'pengguna_id' => (int) $validated['pengguna_id'],
-            'barang_id' => $validated['barang_id'],
-            'jumlah_keluar' => (int) $validated['jumlah_keluar'],
-            'tanggal_keluar' => $validated['tanggal_keluar'],
-            'hpp' => $computed['hpp'],
-            'total_hpp' => $computed['total_hpp'],
-        ];
-
-        if ($request->hasFile('bukti_keluar')) {
-            $payload['bukti_keluar_path'] = $request->file('bukti_keluar')->store('bukti-keluar', 'public');
+        $payload = $this->validatePayload($request);
+        $payload['pengguna_id'] = $request->user()->getKey();
+        $file = $request->file('bukti_keluar');
+        unset($payload['bukti_keluar']);
+        if ($file) {
+            $payload['attachment_digest'] = hash_file('sha256', $file->getRealPath());
+        }
+        $path = $request->hasFile('bukti_keluar')
+            ? $request->file('bukti_keluar')->store('bukti-keluar', 'public') : null;
+        $payload['bukti_keluar_path'] = $path;
+        try {
+            $entry = app(FifoInventoryService::class)->issue($payload);
+        } catch (\Throwable $exception) {
+            if ($path !== null) {
+                Storage::disk('public')->delete($path);
+            }
+            throw $exception;
         }
 
-        BarangKeluar::query()->create($payload);
+        if ($path !== null && $entry->bukti_keluar_path !== $path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect()
             ->route('barang-keluar.index')
+            ->header('X-Transaction-Code', $entry->displayCode())
             ->with('status', __('Data barang keluar berhasil ditambahkan.'));
     }
 
-    public function edit(BarangKeluar $barangKeluar): View
+    public function edit(BarangKeluar $barangKeluar): RedirectResponse
     {
-        return view('barang-keluar.edit', [
-            'entry' => $barangKeluar,
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'items' => $this->itemOptions(),
-            'generatedCode' => $barangKeluar->kode_barang_keluar,
-        ]);
+        return redirect()->route('barang-keluar.index')->with('status', __('Transaksi terposting tidak dapat diedit. Gunakan pembatalan dan transaksi pengganti.'));
     }
 
     public function update(Request $request, BarangKeluar $barangKeluar): RedirectResponse
     {
-        $validated = $this->validatePayload($request);
-        $this->ensureStockIsSufficient(
-            (string) $validated['barang_id'],
-            (int) $validated['jumlah_keluar'],
-            (int) $barangKeluar->id
-        );
-        $computed = $this->computedValues($validated);
-
-        $payload = [
-            'pengguna_id' => (int) $validated['pengguna_id'],
-            'barang_id' => $validated['barang_id'],
-            'jumlah_keluar' => (int) $validated['jumlah_keluar'],
-            'tanggal_keluar' => $validated['tanggal_keluar'],
-            'hpp' => $computed['hpp'],
-            'total_hpp' => $computed['total_hpp'],
-        ];
-
-        if ($request->hasFile('bukti_keluar')) {
-            if (filled($barangKeluar->bukti_keluar_path) && Storage::disk('public')->exists($barangKeluar->bukti_keluar_path)) {
-                Storage::disk('public')->delete($barangKeluar->bukti_keluar_path);
-            }
-
-            $payload['bukti_keluar_path'] = $request->file('bukti_keluar')->store('bukti-keluar', 'public');
-        }
-
-        $barangKeluar->update($payload);
-
-        return redirect()
-            ->route('barang-keluar.index')
-            ->with('status', __('Data barang keluar berhasil diperbarui.'));
+        throw ValidationException::withMessages([
+            'barang_id' => 'Transaksi terposting tidak dapat diedit. Batalkan lalu buat transaksi pengganti.',
+        ]);
     }
 
     public function destroy(BarangKeluar $barangKeluar): RedirectResponse
     {
-        if (filled($barangKeluar->bukti_keluar_path) && Storage::disk('public')->exists($barangKeluar->bukti_keluar_path)) {
-            Storage::disk('public')->delete($barangKeluar->bukti_keluar_path);
-        }
+        app(FifoInventoryService::class)->reverse($barangKeluar, (int) auth()->id());
 
-        $barangKeluar->delete();
-
-        return redirect()
-            ->route('barang-keluar.index')
-            ->with('status', __('Data barang keluar berhasil dihapus.'));
+        return redirect()->route('barang-keluar.index')->with('status', __('Transaksi dibatalkan; riwayat dipertahankan.'));
     }
 
     public function export(Request $request): Response
@@ -144,13 +109,13 @@ class BarangKeluarController extends Controller
 
         $rows = $entries->map(function (BarangKeluar $entry) use ($barangNames): array {
             return [
-                $entry->kode_barang_keluar,
+                $entry->displayCode(),
                 $entry->pengguna?->name ?? '-',
                 $barangNames->get($entry->barang_id, $entry->barang_id),
                 number_format((int) $entry->jumlah_keluar, 0, ',', '.'),
-                optional($entry->tanggal_keluar)->translatedFormat('d M Y') ?? '-',
-                'Rp ' . number_format((float) $entry->hpp, 0, ',', '.'),
-                'Rp ' . number_format((float) $entry->total_hpp, 0, ',', '.'),
+                InventoryDisplay::date($entry->tanggal_keluar).($entry->reversed_at ? ' (Dibatalkan)' : ''),
+                InventoryDisplay::unitHpp($entry->total_hpp, (int) $entry->jumlah_keluar),
+                InventoryDisplay::rupiah($entry->total_hpp),
             ];
         })->all();
 
@@ -163,7 +128,7 @@ class BarangKeluarController extends Controller
                 'Nama Barang',
                 'Jumlah Keluar',
                 'Tanggal Keluar',
-                'HPP',
+                'HPP per Unit',
                 'Total HPP',
             ],
             $rows,
@@ -174,13 +139,20 @@ class BarangKeluarController extends Controller
     private function barangKeluarQuery(string $search)
     {
         return BarangKeluar::query()
-            ->with('pengguna:id,name')
+            ->with(['pengguna:id,name', 'barang:id,name', 'alokasis.barangMasuk:id,kode_barang_masuk,tanggal_masuk'])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($innerQuery) use ($search): void {
                     $innerQuery
                         ->where('kode_barang_keluar', 'like', "%{$search}%")
                         ->orWhere('barang_id', 'like', "%{$search}%")
                         ->orWhere('jumlah_keluar', 'like', "%{$search}%")
+                        ->when(InventoryDate::tryParse($search), fn ($dates, $day) => $dates->orWhere('tanggal_keluar', $day->format('Y-m-d')))
+                        ->when(preg_match('/^BK-(\d{1,19})$/i', $search, $matches) === 1, function ($idQuery) use ($matches): void {
+                            $idQuery->orWhere('id', ltrim($matches[1], '0') ?: '0');
+                        })
+                        ->orWhereHas('barang', function ($itemQuery) use ($search): void {
+                            $itemQuery->where('name', 'like', "%{$search}%");
+                        })
                         ->orWhereHas('pengguna', function ($userQuery) use ($search): void {
                             $userQuery->where('name', 'like', "%{$search}%");
                         });
@@ -190,102 +162,21 @@ class BarangKeluarController extends Controller
 
     private function validatePayload(Request $request): array
     {
-        return $request->validate([
-            'pengguna_id' => ['required', 'exists:users,id'],
+        $field = 'tanggal_keluar';
+        $payload = $request->validate([
+            'idempotency_key' => [InventoryPostingRequest::available() ? 'required' : 'nullable', 'uuid'],
             'barang_id' => ['required', 'string', 'exists:barangs,id'],
-            'jumlah_keluar' => ['required', 'integer', 'min:1'],
-            'tanggal_keluar' => ['required', 'date'],
+            'jumlah_keluar' => ['required', 'integer', 'min:1', 'max:4294967295'],
+            'tanggal_keluar' => ['required', 'string'],
             'bukti_keluar' => ['nullable', 'image', 'max:2048'],
         ]);
-    }
+        $payload[$field] = InventoryDate::parse($payload[$field], $field)->format('Y-m-d');
 
-    private function computedValues(array $validated): array
-    {
-        $hpp = $this->resolveItemHpp((string) $validated['barang_id']);
-        $jumlahKeluar = (int) $validated['jumlah_keluar'];
-
-        return [
-            'hpp' => $hpp,
-            'total_hpp' => $hpp * $jumlahKeluar,
-        ];
+        return $payload;
     }
 
     private function itemOptions(): array
     {
-        $latestHppSubquery = BarangMasuk::query()
-            ->select('hpp')
-            ->whereColumn('barang_id', 'barangs.id')
-            ->orderByDesc('tanggal_masuk')
-            ->orderByDesc('id')
-            ->limit(1);
-
-        return Barang::query()
-            ->select(['id', 'name', 'price'])
-            ->selectSub($latestHppSubquery, 'latest_hpp')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Barang $barang): array => [
-                'id' => $barang->id,
-                'name' => $barang->name,
-                'hpp' => (float) ($barang->latest_hpp ?? $barang->price),
-            ])
-            ->values()
-            ->all();
-    }
-
-    private function resolveItemHpp(string $barangId): float
-    {
-        $latestHpp = BarangMasuk::query()
-            ->where('barang_id', $barangId)
-            ->orderByDesc('tanggal_masuk')
-            ->orderByDesc('id')
-            ->value('hpp');
-
-        if ($latestHpp !== null) {
-            return (float) $latestHpp;
-        }
-
-        return (float) Barang::query()
-            ->where('id', $barangId)
-            ->value('price');
-    }
-
-    private function ensureStockIsSufficient(string $barangId, int $requestedQuantity, ?int $ignoreBarangKeluarId = null): void
-    {
-        $incomingQuantity = (int) BarangMasuk::query()
-            ->where('barang_id', $barangId)
-            ->sum('jumlah_barang');
-
-        $outgoingQuery = BarangKeluar::query()
-            ->where('barang_id', $barangId);
-
-        if ($ignoreBarangKeluarId !== null) {
-            $outgoingQuery->where('id', '!=', $ignoreBarangKeluarId);
-        }
-
-        $outgoingQuantity = (int) $outgoingQuery->sum('jumlah_keluar');
-        $availableQuantity = $incomingQuantity - $outgoingQuantity;
-
-        if ($requestedQuantity <= $availableQuantity) {
-            return;
-        }
-
-        throw ValidationException::withMessages([
-            'jumlah_keluar' => __('Jumlah barang keluar melebihi stok tersedia. Stok saat ini: :stock', [
-                'stock' => number_format(max($availableQuantity, 0), 0, ',', '.'),
-            ]),
-        ]);
-    }
-
-    private function generateKodeBarangKeluar(): string
-    {
-        $latestCode = (string) BarangKeluar::query()->latest('id')->value('kode_barang_keluar');
-        $latestNumber = 0;
-
-        if (preg_match('/^BK-(\d+)$/', $latestCode, $matches) === 1) {
-            $latestNumber = (int) $matches[1];
-        }
-
-        return 'BK-' . str_pad((string) ($latestNumber + 1), 4, '0', STR_PAD_LEFT);
+        return Barang::orderBy('name')->get(['id', 'name'])->toArray();
     }
 }

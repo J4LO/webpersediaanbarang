@@ -6,10 +6,10 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Supplier') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Isi data supplier baru. ID Supplier dibuat otomatis oleh sistem.') }}</p>
-            </section>
+            </x-page-header>
 
             <form method="POST" action="{{ route('suppliers.store') }}" class="space-y-5">
                 @csrf

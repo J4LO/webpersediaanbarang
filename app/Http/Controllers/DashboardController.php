@@ -7,6 +7,7 @@ use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\InventoryStockService;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -21,7 +22,7 @@ class DashboardController extends Controller
         $endDate = $dateRange->last();
 
         $incomingByDay = $this->aggregateByDate(
-            BarangMasuk::query(),
+            BarangMasuk::query()->whereNull('reversed_at'),
             'tanggal_masuk',
             'jumlah_barang',
             $startDate,
@@ -29,7 +30,7 @@ class DashboardController extends Controller
         );
 
         $outgoingByDay = $this->aggregateByDate(
-            BarangKeluar::query(),
+            BarangKeluar::query()->whereNull('reversed_at'),
             'tanggal_keluar',
             'jumlah_keluar',
             $startDate,
@@ -44,14 +45,14 @@ class DashboardController extends Controller
             ->map(fn (string $day): int => (int) ($outgoingByDay[$day] ?? 0))
             ->values();
 
-        $totalIncoming = (int) BarangMasuk::query()->sum('jumlah_barang');
-        $totalOutgoing = (int) BarangKeluar::query()->sum('jumlah_keluar');
-        $totalStock = $totalIncoming - $totalOutgoing;
+        $totalIncoming = (int) BarangMasuk::query()->whereNull('reversed_at')->sum('jumlah_barang');
+        $totalOutgoing = (int) BarangKeluar::query()->whereNull('reversed_at')->sum('jumlah_keluar');
+        $totalStock = app(InventoryStockService::class)->rows()->sum('stock');
 
-        $stockBeforeRange = (int) BarangMasuk::query()
-                ->whereDate('tanggal_masuk', '<', $startDate)
-                ->sum('jumlah_barang')
-            - (int) BarangKeluar::query()
+        $stockBeforeRange = (int) BarangMasuk::query()->whereNull('reversed_at')
+            ->whereDate('tanggal_masuk', '<', $startDate)
+            ->sum('jumlah_barang')
+            - (int) BarangKeluar::query()->whereNull('reversed_at')
                 ->whereDate('tanggal_keluar', '<', $startDate)
                 ->sum('jumlah_keluar');
 
@@ -78,7 +79,7 @@ class DashboardController extends Controller
             ->map(fn (mixed $name): string => (string) $name)
             ->all();
 
-        $topIncomingItems = BarangMasuk::query()
+        $topIncomingItems = BarangMasuk::query()->whereNull('reversed_at')
             ->select('barang_id')
             ->selectRaw('SUM(jumlah_barang) as total')
             ->groupBy('barang_id')
@@ -86,7 +87,7 @@ class DashboardController extends Controller
             ->limit(7)
             ->get();
 
-        $topOutgoingItems = BarangKeluar::query()
+        $topOutgoingItems = BarangKeluar::query()->whereNull('reversed_at')
             ->select('barang_id')
             ->selectRaw('SUM(jumlah_keluar) as total')
             ->groupBy('barang_id')
@@ -157,6 +158,7 @@ class DashboardController extends Controller
         ];
 
         return view('dashboard', [
+            'fifoReady' => app(InventoryStockService::class)->ready(),
             'summaryCards' => $summaryCards,
             'chartData' => $chartData,
         ]);

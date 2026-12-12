@@ -6,10 +6,10 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Edit Peran') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Perbarui informasi peran dan permission yang dimiliki.') }}</p>
-            </section>
+            </x-page-header>
 
             <form method="POST" action="{{ route('roles.update', $role) }}" class="space-y-5">
                 @csrf

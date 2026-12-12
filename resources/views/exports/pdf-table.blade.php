@@ -86,6 +86,14 @@
             width: 30px;
             text-align: center;
         }
+        .structured-report { table-layout: fixed; }
+        .structured-report .no-col { width: 4%; }
+        .structured-report th, .structured-report td {
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+            font-size: 8px;
+            padding: 7px 4px;
+        }
     </style>
 </head>
 <body>
@@ -94,12 +102,12 @@
         <p>Diekspor pada: {{ $exportDate }}</p>
     </div>
 
-    <table>
+    <table class="{{ !empty($columnStyles) ? 'structured-report' : '' }}">
         <thead>
             <tr>
                 <th class="no-col">No</th>
                 @foreach ($headers as $header)
-                    <th>{{ $header }}</th>
+                    <th class="text-{{ $columnStyles[$loop->index]['align'] ?? 'left' }}" @if(isset($columnStyles[$loop->index])) style="width: {{ $columnStyles[$loop->index]['width'] }}" @endif>{{ $header }}</th>
                 @endforeach
             </tr>
         </thead>
@@ -108,7 +116,7 @@
                 <tr>
                     <td class="no-col">{{ $index + 1 }}</td>
                     @foreach ($row as $cell)
-                        <td>{{ $cell }}</td>
+                        <td class="text-{{ $columnStyles[$loop->index]['align'] ?? 'left' }}">{{ $cell }}</td>
                     @endforeach
                 </tr>
             @empty

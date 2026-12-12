@@ -6,10 +6,10 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Barang Baru') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Isi data barang baru. ID Barang dibuat otomatis oleh sistem.') }}</p>
-            </section>
+            </x-page-header>
 
             <form method="POST" action="{{ route('barang.store') }}" class="space-y-5">
                 @csrf
@@ -70,6 +70,15 @@
                             />
                             @error('unit')
                             <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="minimum_stock" class="mb-1.5 block text-sm font-semibold text-slate-700">Minimum Stok</label>
+                            <input id="minimum_stock" name="minimum_stock" type="number" min="0" max="4294967295" step="1" value="{{ old('minimum_stock', 5) }}" aria-describedby="minimum-stock-help" required class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]" />
+                            <p id="minimum-stock-help" class="mt-1 text-xs text-slate-500">Batas peringatan stok menipis</p>
+                            @error('minimum_stock')
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
 

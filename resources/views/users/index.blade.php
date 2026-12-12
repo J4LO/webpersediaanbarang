@@ -14,12 +14,12 @@
             </div>
             @endif
 
-            <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+            <x-page-header>
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Pengguna') }}</h1>
                     <p class="mt-1 text-sm text-slate-500">{{ __('Kelola akun pengguna aplikasi dan perannya.') }}</p>
                 </div>
-            </section>
+            </x-page-header>
 
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 bg-white px-6 py-6">

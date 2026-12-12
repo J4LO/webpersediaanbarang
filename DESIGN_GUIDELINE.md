@@ -39,6 +39,8 @@ Gunakan ini sebagai default:
 Catatan:
 - Untuk halaman list, gunakan class `.app-table` (didefinisikan di `resources/css/app.css`) agar spacing seluruh tabel konsisten dan proporsional.
 - Jangan campur terlalu banyak variasi spacing dalam satu komponen.
+- Khusus Data Barang Masuk/Keluar, tambahkan `.inventory-table` pada `.app-table`: padding cell `px-2.5 py-3.5`, header `whitespace-nowrap`, tombol aksi 32x32 px.
+- Pada dua tabel transaksi tersebut, nomor/jumlah/aksi rata tengah, nominal rata kanan, dan identitas/nama/tanggal rata kiri. Lebar kolom mengikuti konten; scroll horizontal dibatasi pada wrapper tabel di layar kecil.
 
 ## 4. Tipografi
 

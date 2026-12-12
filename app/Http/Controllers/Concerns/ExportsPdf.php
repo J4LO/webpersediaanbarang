@@ -16,7 +16,9 @@ trait ExportsPdf
         string $filePrefix,
         array $headers,
         iterable $rows,
-        string $orientation = 'landscape'
+        string $orientation = 'landscape',
+        array $columnStyles = [],
+        ?array $summary = null
     ): Response {
         $filename = sprintf('%s_%s.pdf', $filePrefix, now()->format('Ymd_His'));
 
@@ -29,7 +31,9 @@ trait ExportsPdf
             'title' => $title,
             'headers' => $headers,
             'rows' => $rowsArray,
-            'exportDate' => now()->translatedFormat('d F Y, H:i'),
+            'exportDate' => now()->format('d-m-Y, H:i'),
+            'columnStyles' => $columnStyles,
+            'summary' => $summary,
         ]);
 
         $pdf->setPaper('a4', $orientation);

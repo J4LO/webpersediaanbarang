@@ -16,12 +16,14 @@ class Barang extends Model
         'category',
         'unit',
         'price',
+        'minimum_stock',
     ];
 
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
+            'minimum_stock' => 'integer',
         ];
     }
 }

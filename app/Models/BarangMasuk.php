@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Casts\InventoryAmount;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BarangMasuk extends Model
 {
@@ -20,17 +23,47 @@ class BarangMasuk extends Model
         'harga_beli',
         'total_harga',
         'hpp',
+        'reversed_at',
+        'reversed_by',
+        'remaining_quantity',
         'bukti_masuk_path',
     ];
 
     protected function casts(): array
     {
         return [
+            'reversed_at' => 'datetime',
+            'remaining_quantity' => 'integer',
             'tanggal_masuk' => 'date',
-            'harga_beli' => 'decimal:2',
-            'total_harga' => 'decimal:2',
-            'hpp' => 'decimal:2',
+            'harga_beli' => InventoryAmount::class,
+            'total_harga' => InventoryAmount::class,
+            'hpp' => InventoryAmount::class,
         ];
+    }
+
+    protected function tanggalMasuk(): Attribute
+    {
+        return Attribute::set(fn ($date) => $this->asDate($date)->format('Y-m-d'));
+    }
+
+    public function displayCode(): string
+    {
+        return 'BM-'.str_pad((string) $this->getKey(), 6, '0', STR_PAD_LEFT);
+    }
+
+    public function barang(): BelongsTo
+    {
+        return $this->belongsTo(Barang::class, 'barang_id');
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class, 'supplier_id');
+    }
+
+    public function alokasis(): HasMany
+    {
+        return $this->hasMany(BarangKeluarAlokasi::class);
     }
 
     public function pengguna(): BelongsTo

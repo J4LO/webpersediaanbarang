@@ -212,6 +212,10 @@ return [
     |
     */
 
+    // Serialize requests from the same session to preserve validation flash data.
+    'block' => true,
+    'block_store' => 'file',
+
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
 ];

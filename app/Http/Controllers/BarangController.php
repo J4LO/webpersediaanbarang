@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Barang;
+use App\Models\BarangKeluar;
+use App\Models\BarangMasuk;
+use App\Services\InventoryStockEpisodes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BarangController extends Controller
@@ -45,6 +49,7 @@ class BarangController extends Controller
             'category' => $validated['category'],
             'unit' => $validated['unit'],
             'price' => (float) $validated['price'],
+            'minimum_stock' => $validated['minimum_stock'] ?? 5,
         ];
 
         Barang::query()->create($payload);
@@ -66,12 +71,21 @@ class BarangController extends Controller
         $item = $this->findItemOrFail($barangId);
         $validated = $this->validatePayload($request);
 
-        $item->update([
-            'name' => $validated['name'],
-            'category' => $validated['category'],
-            'unit' => $validated['unit'],
-            'price' => (float) $validated['price'],
-        ]);
+        DB::transaction(function () use ($barangId, $validated): void {
+            $item = Barang::whereKey($barangId)->lockForUpdate()->firstOrFail();
+            $item->update([
+                'name' => $validated['name'],
+                'category' => $validated['category'],
+                'unit' => $validated['unit'],
+                'price' => (float) $validated['price'],
+                'minimum_stock' => $validated['minimum_stock'] ?? $item->minimum_stock,
+            ]);
+            if (InventoryStockEpisodes::available()) {
+                $episodes = app(InventoryStockEpisodes::class);
+                $episodes->record($item);
+                DB::afterCommit(fn () => $episodes->deliver($barangId));
+            }
+        }, 3);
 
         return redirect()
             ->route('barang.index')
@@ -82,8 +96,8 @@ class BarangController extends Controller
     {
         $item = $this->findItemOrFail($barangId);
 
-        $usedInMasuk = \App\Models\BarangMasuk::query()->where('barang_id', $barangId)->exists();
-        $usedInKeluar = \App\Models\BarangKeluar::query()->where('barang_id', $barangId)->exists();
+        $usedInMasuk = BarangMasuk::query()->where('barang_id', $barangId)->exists();
+        $usedInKeluar = BarangKeluar::query()->where('barang_id', $barangId)->exists();
 
         if ($usedInMasuk || $usedInKeluar) {
             return redirect()
@@ -112,7 +126,7 @@ class BarangController extends Controller
                 $item->name,
                 $item->category,
                 $item->unit,
-                'Rp ' . number_format((float) $item->price, 0, ',', '.'),
+                'Rp '.number_format((float) $item->price, 0, ',', '.'),
             ];
         })->all();
 
@@ -146,7 +160,7 @@ class BarangController extends Controller
             ->map(fn (mixed $id): int => $this->extractNumber((string) $id))
             ->max();
 
-        return 'BRG-' . str_pad((string) ($latestNumber + 1), 3, '0', STR_PAD_LEFT);
+        return 'BRG-'.str_pad((string) ($latestNumber + 1), 3, '0', STR_PAD_LEFT);
     }
 
     private function findItemOrFail(string $barangId): Barang
@@ -161,6 +175,7 @@ class BarangController extends Controller
             'category' => ['required', 'string', 'max:100'],
             'unit' => ['required', 'string', 'max:50'],
             'price' => ['required', 'numeric', 'min:0'],
+            'minimum_stock' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967295'],
         ]);
     }
 

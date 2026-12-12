@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ExportsPdf;
-use App\Models\Barang;
-use App\Models\BarangKeluar;
-use App\Models\BarangMasuk;
+use App\Services\InventoryStockService;
+use App\Support\InventoryDisplay;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -55,14 +54,15 @@ class PersediaanController extends Controller
                 $stock['item_id'],
                 $stock['item_name'],
                 number_format((int) $stock['stock'], 0, ',', '.'),
-                'Rp ' . number_format((float) $stock['hpp'], 0, ',', '.'),
+                ($stock['fifo_ready'] ? InventoryDisplay::rupiah($stock['hpp']) : 'Belum direkonsiliasi'),
+                $stock['inventory_value'] === null ? '-' : InventoryDisplay::rupiah($stock['inventory_value']),
             ];
         })->all();
 
         return $this->streamPdfDownload(
             'Laporan Data Persediaan',
             'persediaan',
-            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Stok', 'HPP'],
+            ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Stok', 'HPP rata-rata saldo', 'Nilai Persediaan'],
             $rows,
             'landscape'
         );
@@ -86,62 +86,13 @@ class PersediaanController extends Controller
 
     private function stockData(): Collection
     {
-        $incomingTotals = BarangMasuk::query()
-            ->select('barang_id')
-            ->selectRaw('SUM(jumlah_barang) as total_masuk')
-            ->groupBy('barang_id');
-
-        $outgoingTotals = BarangKeluar::query()
-            ->select('barang_id')
-            ->selectRaw('SUM(jumlah_keluar) as total_keluar')
-            ->groupBy('barang_id');
-
-        $latestHppSubquery = BarangMasuk::query()
-            ->select('hpp')
-            ->whereColumn('barang_id', 'barangs.id')
-            ->orderByDesc('tanggal_masuk')
-            ->orderByDesc('id')
-            ->limit(1);
-
-        $stocks = Barang::query()
-            ->leftJoinSub($incomingTotals, 'incoming_totals', function ($join): void {
-                $join->on('barangs.id', '=', 'incoming_totals.barang_id');
-            })
-            ->leftJoinSub($outgoingTotals, 'outgoing_totals', function ($join): void {
-                $join->on('barangs.id', '=', 'outgoing_totals.barang_id');
-            })
-            ->select([
-                'barangs.id as item_id',
-                'barangs.name as item_name',
-                'barangs.price as item_price',
-            ])
-            ->selectRaw('COALESCE(incoming_totals.total_masuk, 0) as total_masuk')
-            ->selectRaw('COALESCE(outgoing_totals.total_keluar, 0) as total_keluar')
-            ->selectSub($latestHppSubquery, 'latest_hpp')
-            ->orderBy('barangs.id')
-            ->get();
-
-        return $stocks
-            ->values()
-            ->map(function (object $stock): array {
-                $totalMasuk = (int) $stock->total_masuk;
-                $totalKeluar = (int) $stock->total_keluar;
-                $itemId = (string) $stock->item_id;
-
-                return [
-                    'inventory_id' => $this->generateInventoryId($itemId),
-                    'item_id' => $itemId,
-                    'item_name' => (string) $stock->item_name,
-                    'stock' => $totalMasuk - $totalKeluar,
-                    'hpp' => (float) ($stock->latest_hpp ?? $stock->item_price ?? 0),
-                ];
-            });
+        return app(InventoryStockService::class)->rows();
     }
 
     private function generateInventoryId(string $itemId): string
     {
         if (preg_match('/^BRG-(\d+)$/', $itemId, $matches) === 1) {
-            return 'INV-' . str_pad((string) ((int) $matches[1]), 3, '0', STR_PAD_LEFT);
+            return 'INV-'.str_pad((string) ((int) $matches[1]), 3, '0', STR_PAD_LEFT);
         }
 
         $fallback = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $itemId));
@@ -150,6 +101,6 @@ class PersediaanController extends Controller
             return 'INV-000';
         }
 
-        return 'INV-' . $fallback;
+        return 'INV-'.$fallback;
     }
 }

@@ -1,12 +1,12 @@
 <x-app-layout>
     <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
-            <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+            <x-page-header>
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Laporan') }}</h1>
                     <p class="mt-1 text-sm text-slate-500">{{ __('Ringkasan dan histori transaksi barang masuk serta barang keluar.') }}</p>
                 </div>
-            </section>
+            </x-page-header>
 
             <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

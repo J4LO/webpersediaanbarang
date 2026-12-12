@@ -1,12 +1,12 @@
 <x-app-layout>
     <div class="table-page-shell">
         <div class="mx-auto max-w-7xl space-y-5">
-            <section class="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
+            <x-page-header>
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Data Persediaan') }}</h1>
                     <p class="mt-1 text-sm text-slate-500">{{ __('Monitoring stok barang dan nilai HPP setiap item.') }}</p>
                 </div>
-            </section>
+            </x-page-header>
 
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 bg-white px-6 py-6">
@@ -34,7 +34,8 @@
                                 <th class="whitespace-nowrap">{{ __('ID Barang') }}</th>
                                 <th>{{ __('Nama Barang') }}</th>
                                 <th class="whitespace-nowrap">{{ __('Persediaan') }}</th>
-                                <th class="whitespace-nowrap">{{ __('HPP') }}</th>
+                                <th class="whitespace-nowrap">{{ __('HPP rata-rata saldo') }}</th>
+                                <th class="whitespace-nowrap">{{ __('Nilai Persediaan') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -45,11 +46,12 @@
                                 <td class="whitespace-nowrap text-slate-600">{{ $stock['item_id'] }}</td>
                                 <td class="break-words font-semibold text-slate-900">{{ $stock['item_name'] }}</td>
                                 <td class="whitespace-nowrap text-slate-600">{{ number_format($stock['stock'], 0, ',', '.') }}</td>
-                                <td class="whitespace-nowrap text-slate-700">{{ __('Rp') }} {{ number_format($stock['hpp'], 0, ',', '.') }}</td>
+                                <td class="whitespace-nowrap text-slate-700">{{ $stock['fifo_ready'] ? \App\Support\InventoryDisplay::rupiah($stock['hpp']) : '? (belum direkonsiliasi)' }}</td>
+                                <td class="whitespace-nowrap">{{ $stock['inventory_value'] === null ? '?' : \App\Support\InventoryDisplay::rupiah($stock['inventory_value']) }}</td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-slate-500">
+                                <td colspan="7" class="px-6 py-12 text-center text-slate-500">
                                     {{ __('Data persediaan belum tersedia.') }}
                                 </td>
                             </tr>

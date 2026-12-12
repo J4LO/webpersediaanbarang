@@ -17,6 +17,7 @@ $maxWidth = [
 <div
     x-data="{
         show: @js($show),
+        returnFocus: null,
         focusables() {
             // All focusable element types...
             let selector = 'a, button, input:not([type=\'hidden\']), textarea, select, details, [tabindex]:not([tabindex=\'-1\'])'
@@ -33,10 +34,12 @@ $maxWidth = [
     }"
     x-init="$watch('show', value => {
         if (value) {
+            {{ $attributes->has('restore-focus') ? 'returnFocus = document.activeElement;' : '' }}
             document.body.classList.add('overflow-y-hidden');
             {{ $attributes->has('focusable') ? 'setTimeout(() => firstFocusable().focus(), 100)' : '' }}
         } else {
             document.body.classList.remove('overflow-y-hidden');
+            {{ $attributes->has('restore-focus') ? '$nextTick(() => returnFocus?.focus());' : '' }}
         }
     })"
     x-on:open-modal.window="$event.detail == '{{ $name }}' ? show = true : null"

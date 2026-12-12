@@ -1,3 +1,6 @@
+@import './fonts.css';
+@import 'flatpickr/dist/flatpickr.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -31,4 +34,43 @@
     .app-table-action-btn {
         @apply inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition xl:h-8 xl:w-8;
     }
+
+    .inventory-table {
+        @apply min-w-full leading-5;
+    }
+
+    .inventory-table thead th {
+        @apply whitespace-nowrap;
+    }
+
+    .inventory-table thead th,
+    .inventory-table tbody td:not([colspan]) {
+        @apply px-2.5 py-3.5 first:pl-4 last:pr-4;
+    }
+
+    .inventory-table .app-table-actions {
+        @apply justify-center;
+    }
+
+    .inventory-table .app-table-action-btn {
+        @apply h-8 w-8;
+    }
+}
+
+.flatpickr-calendar {
+    border-radius: 0.75rem;
+    font-family: inherit;
+    max-width: calc(100vw - 1rem);
+}
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.selected:focus {
+    background: #284034;
+    border-color: #284034;
+}
+.flatpickr-day.today {
+    border-color: #508064;
+}
+.flatpickr-day:focus-visible {
+    outline: 2px solid #508064;
 }

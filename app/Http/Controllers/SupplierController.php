@@ -156,7 +156,7 @@ class SupplierController extends Controller
             ->map(fn (mixed $id): int => $this->extractNumber((string) $id))
             ->max();
 
-        return 'SUP-' . str_pad((string) ($latestNumber + 1), 3, '0', STR_PAD_LEFT);
+        return 'SUP-'.str_pad((string) ($latestNumber + 1), 3, '0', STR_PAD_LEFT);
     }
 
     private function findSupplierOrFail(string $supplierId): Supplier

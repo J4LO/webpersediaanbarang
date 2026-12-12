@@ -13,7 +13,7 @@
         <div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4">
             
             <!-- Header -->
-            <section class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <x-page-header>
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-slate-800">
                         {{ __('Selamat Datang') }}, {{ Auth::user()->name }}!
@@ -22,11 +22,13 @@
                         {{ __('Ringkasan performa persediaan barang bulan ini.') }}
                     </p>
                 </div>
+                <x-slot:actions>
                 <div class="hidden sm:flex items-center gap-2 rounded-xl border border-[#d0ddd4] bg-[#e6ede8] px-3.5 py-2 text-xs font-semibold text-[#284034]">
                     <span class="h-2 w-2 rounded-full bg-[#508064] animate-pulse"></span>
-                    {{ __('Metode FIFO Aktif • Real-time') }}
+                    {{ __($fifoReady ? 'Metode FIFO Aktif' : 'FIFO Menunggu Rekonsiliasi') }}
                 </div>
-            </section>
+                </x-slot:actions>
+            </x-page-header>
 
             <!-- Baris 1: 6 Kartu Ringkasan (Lebih Lega dalam 3 Kolom x 2 Baris) -->
             <section class="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">

@@ -6,13 +6,17 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <section>
+            <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Barang Masuk') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Isi data barang masuk, supplier, dan bukti transaksi.') }}</p>
-            </section>
+            </x-page-header>
 
-            <form method="POST" action="{{ route('barang-masuk.store') }}" enctype="multipart/form-data" class="space-y-5">
+            <form x-data="{ saving: false }" @submit="if (saving) { $event.preventDefault() } else { saving = true }" @pageshow.window="saving = false" method="POST" action="{{ route('barang-masuk.store') }}" enctype="multipart/form-data" class="space-y-5">
                 @csrf
+                @if ($keyedPosting)
+                    <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
+                    @error('idempotency_key') <p role="alert" class="text-sm text-rose-600">{{ $message }}</p> @enderror
+                @endif
                 @include('barang-masuk.partials.form', ['submitLabel' => __('Simpan')])
             </form>
         </div>
