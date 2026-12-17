@@ -87,8 +87,8 @@
         </div>
 
         <div class="md:col-span-2">
-            <label for="bukti_masuk" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Upload Bukti Masuk (Foto, Maks. 2MB)') }}</label>
-            <input id="bukti_masuk" type="file" name="bukti_masuk" accept="image/png,image/jpeg,image/jpg,image/webp" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-[#e6ede8] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[#284034] hover:file:bg-[#d8e4dc]" />
+            <label for="bukti_masuk" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Upload Bukti Masuk (Foto, Maks. 2MB)') }} <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span></label>
+            <input id="bukti_masuk" type="file" name="bukti_masuk" required aria-required="true" accept="image/png,image/jpeg,image/jpg,image/webp" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-[#e6ede8] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[#284034] hover:file:bg-[#d8e4dc]" />
             <p class="mt-1 text-xs text-slate-500">{{ __('Format: JPG, JPEG, PNG, WEBP. Maksimal ukuran 2MB.') }}</p>
             @error('bukti_masuk')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
@@ -112,7 +112,7 @@
     </a>
     <button type="submit" :disabled="saving" :aria-busy="saving" class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
         <x-lucide-save class="h-4 w-4" />
-        <span x-text="saving ? 'Menyimpan…' : @js($submitLabel)">{{ $submitLabel }}</span>
+        <span x-text="saving ? 'Menyimpanâ€¦' : @js($submitLabel)">{{ $submitLabel }}</span>
     </button>
 </div>
 

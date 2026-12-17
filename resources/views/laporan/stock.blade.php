@@ -1,28 +1,16 @@
 <x-app-layout>
-    <div class="table-page-shell">
-        <div class="mx-auto max-w-7xl space-y-5">
+    <div class="app-page">
+        <div class="app-page-content space-y-5">
             <x-page-header>
                 <div>
-                    <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Laporan Stock') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Laporan Persediaan') }}</h1>
                     <p class="mt-1 text-sm text-slate-500">{{ __('Laporan persediaan barang dan nilai HPP terbaru per item.') }}</p>
                 </div>
             </x-page-header>
 
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 bg-white px-6 py-6">
-                    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                        <form method="GET" action="{{ route('laporan.stock.index') }}" class="w-full md:w-auto">
-                            <label class="relative block">
-                                <x-lucide-search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Cari') }}" class="w-full rounded-xl border-slate-300 pl-9 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064] md:w-64" />
-                            </label>
-                        </form>
-
-                        <a href="{{ route('laporan.stock.export', ['q' => $search]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#284034] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
-                            <x-lucide-download class="h-4 w-4" />
-                            <span>{{ __('Export') }}</span>
-                        </a>
-                    </div>
+                    <x-report-filters kind="stock" :filters="$filters" :options="$filterOptions" />
                 </div>
 
                 <div class="overflow-x-auto">
@@ -52,7 +40,7 @@
                             @empty
                                 <tr>
                                     <td colspan="7" class="px-6 py-12 text-center text-slate-500">
-                                        {{ __('Data laporan stock belum tersedia.') }}
+                                        {{ __('Data laporan persediaan belum tersedia.') }}
                                     </td>
                                 </tr>
                             @endforelse

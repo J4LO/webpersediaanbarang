@@ -1,6 +1,7 @@
 <x-app-layout>
-    <div class="px-4 py-6 sm:px-6 lg:px-8"><div class="mx-auto max-w-5xl space-y-5">
-        <x-page-header><div><h1 class="text-2xl font-semibold tracking-tight text-slate-900">Notifikasi</h1><p class="mt-1 text-sm text-slate-500">Riwayat aktivitas dan kondisi persediaan.</p></div></x-page-header>
+    <div class="app-page"><div class="app-page-content space-y-5">
+            <x-page-header><div><h1 class="text-2xl font-semibold tracking-tight text-slate-900">Notifikasi</h1><p class="mt-1 text-sm text-slate-500">Riwayat aktivitas dan kondisi persediaan.</p></div></x-page-header>
+
         <div class="flex flex-wrap gap-2"><a href="{{ route('notifications.index') }}" class="rounded-lg border px-3 py-2 text-sm">Semua</a><a href="{{ route('notifications.index',['status'=>'unread']) }}" class="rounded-lg border px-3 py-2 text-sm">Belum Dibaca</a><a href="{{ route('notifications.index',['status'=>'read']) }}" class="rounded-lg border px-3 py-2 text-sm">Sudah Dibaca</a>
         @foreach(['low_stock'=>'Stok menipis','out_of_stock'=>'Stok habis','stock_in'=>'Barang masuk','stock_out'=>'Barang keluar','aging_stock'=>'Stok lama'] as $type=>$label)<a href="{{ route('notifications.index',['type'=>$type]) }}" class="rounded-lg border px-3 py-2 text-sm">{{ $label }}</a>@endforeach</div>
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

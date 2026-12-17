@@ -181,7 +181,11 @@ class BarangMasukController extends Controller
             'jumlah_barang' => ['required', 'integer', 'min:1', 'max:4294967295'],
             'tanggal_masuk' => ['required', 'string'],
             'hpp' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:9999999999999.99'],
-            'bukti_masuk' => ['nullable', 'image', 'max:2048'],
+            'bukti_masuk' => ['required', 'image', 'max:2048'],
+        ], [
+            'bukti_masuk.required' => 'Bukti barang masuk wajib diunggah.',
+            'bukti_masuk.image' => 'Bukti barang masuk harus berupa gambar.',
+            'bukti_masuk.max' => 'Ukuran bukti barang masuk maksimal 2 MB.',
         ]);
         $payload[$field] = InventoryDate::parse($payload[$field], $field)->format('Y-m-d');
 

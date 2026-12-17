@@ -12,9 +12,11 @@ use App\Services\FifoInventoryService;
 use App\Services\InventoryNotificationService;
 use App\Services\InventoryStockService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -167,7 +169,8 @@ test('HTTP inventory views use FIFO totals and posted updates are rejected', fun
         fn ($actions) => array_fill_keys(array_keys($actions), true), Role::emptyPermissions()
     )]);
     $this->user->update(['role_id' => $role->id, 'status' => 'active']);
-    $this->actingAs($this->user)->post(route('barang-keluar.store'), $this->payload + ['idempotency_key' => (string) Str::uuid()])->assertRedirect(route('barang-keluar.index'));
+    Storage::fake('public');
+    $this->actingAs($this->user)->post(route('barang-keluar.store'), $this->payload + ['bukti_keluar' => UploadedFile::fake()->createWithContent('issue.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')), 'idempotency_key' => (string) Str::uuid()])->assertRedirect(route('barang-keluar.index'));
     $entry = BarangKeluar::firstOrFail();
     $this->get(route('barang-keluar.index'))->assertOk()->assertSee('Alokasi FIFO')->assertSee('1.960.000');
     $this->get(route('persediaan.index'))->assertOk()->assertSee('3.840.000');

@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ExportsPdf;
+use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
+use App\Models\Supplier;
+use App\Models\User;
 use App\Services\InventoryStockService;
 use App\Support\InventoryDate;
 use App\Support\InventoryDisplay;
@@ -13,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class LaporanController extends Controller
@@ -31,8 +35,9 @@ class LaporanController extends Controller
 
     public function barangMasukIndex(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
-        $entries = $this->barangMasukQuery($search)
+        $filters = $this->reportFilters($request, false);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $entries = $this->barangMasukQuery($search, $filters)
             ->latest('tanggal_masuk')
             ->latest('id')
             ->paginate(10)
@@ -41,14 +46,17 @@ class LaporanController extends Controller
         return view('laporan.barang-masuk', [
             'entries' => $entries,
             'search' => $search,
-            'summary' => $this->transactionSummary($this->barangMasukQuery($search), 'total_harga'),
+            'filters' => $filters,
+            'filterOptions' => $this->filterOptions(false),
+            'summary' => $this->transactionSummary($this->barangMasukQuery($search, $filters), 'total_harga'),
         ]);
     }
 
     public function exportBarangMasuk(Request $request): Response
     {
-        $search = trim((string) $request->query('q', ''));
-        $entries = $this->barangMasukQuery($search)
+        $filters = $this->reportFilters($request, false);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $entries = $this->barangMasukQuery($search, $filters)
             ->latest('tanggal_masuk')
             ->latest('id')
             ->get();
@@ -66,14 +74,15 @@ class LaporanController extends Controller
             ['ID Barang Masuk', 'ID Barang', 'Nama Barang', 'Pengguna', 'Supplier', 'Jumlah Barang', 'Tanggal Masuk', 'Total Harga'],
             $rows, 'landscape',
             $this->reportColumns([12, 9, 17, 12, 14, 8, 11, 13], [5], [7]),
-            $this->transactionSummary($this->barangMasukQuery($search), 'total_harga')
+            $this->transactionSummary($this->barangMasukQuery($search, $filters), 'total_harga')
         );
     }
 
     public function barangKeluarIndex(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
-        $entries = $this->barangKeluarQuery($search)
+        $filters = $this->reportFilters($request, false);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $entries = $this->barangKeluarQuery($search, $filters)
             ->latest('tanggal_keluar')
             ->latest('id')
             ->paginate(10)
@@ -82,14 +91,17 @@ class LaporanController extends Controller
         return view('laporan.barang-keluar', [
             'entries' => $entries,
             'search' => $search,
-            'summary' => $this->transactionSummary($this->barangKeluarQuery($search), 'total_hpp'),
+            'filters' => $filters,
+            'filterOptions' => $this->filterOptions(false),
+            'summary' => $this->transactionSummary($this->barangKeluarQuery($search, $filters), 'total_hpp'),
         ]);
     }
 
     public function exportBarangKeluar(Request $request): Response
     {
-        $search = trim((string) $request->query('q', ''));
-        $entries = $this->barangKeluarQuery($search)
+        $filters = $this->reportFilters($request, false);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $entries = $this->barangKeluarQuery($search, $filters)
             ->latest('tanggal_keluar')
             ->latest('id')
             ->get();
@@ -107,14 +119,15 @@ class LaporanController extends Controller
             ['ID Barang Keluar', 'Pengguna', 'ID Barang', 'Nama Barang', 'Jumlah Keluar', 'Tanggal Keluar', 'HPP per Unit', 'Total HPP'],
             $rows, 'landscape',
             $this->reportColumns([12, 13, 9, 17, 8, 11, 13, 13], [4], [6, 7]),
-            $this->transactionSummary($this->barangKeluarQuery($search), 'total_hpp')
+            $this->transactionSummary($this->barangKeluarQuery($search, $filters), 'total_hpp')
         );
     }
 
     public function stockIndex(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
-        $stocks = $this->filteredStocks($search);
+        $filters = $this->reportFilters($request, true);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $stocks = $this->filteredStocks($search, $filters);
 
         $perPage = 10;
         $currentPage = LengthAwarePaginator::resolveCurrentPage();
@@ -135,13 +148,16 @@ class LaporanController extends Controller
         return view('laporan.stock', [
             'stocks' => $paginatedStocks,
             'search' => $search,
+            'filters' => $filters,
+            'filterOptions' => $this->filterOptions(true),
         ]);
     }
 
     public function exportStock(Request $request): Response
     {
-        $search = trim((string) $request->query('q', ''));
-        $stocks = $this->filteredStocks($search);
+        $filters = $this->reportFilters($request, true);
+        $search = trim((string) ($filters['q'] ?? ''));
+        $stocks = $this->filteredStocks($search, $filters);
 
         $rows = $stocks->map(function (array $stock): array {
             return [
@@ -155,7 +171,7 @@ class LaporanController extends Controller
         })->all();
 
         return $this->streamPdfDownload(
-            'Laporan Stock Persediaan',
+            'Laporan Persediaan',
             'laporan_stock',
             ['ID Persediaan', 'ID Barang', 'Nama Barang', 'Stok', 'HPP rata-rata saldo', 'Nilai Persediaan'],
             $rows,
@@ -163,9 +179,65 @@ class LaporanController extends Controller
         );
     }
 
-    private function barangMasukQuery(string $search): Builder
+    private function reportFilters(Request $request, bool $stock): array
+    {
+        $rules = [
+            'q' => ['nullable', 'string', 'max:255'],
+            'barang_id' => ['nullable', 'string', 'exists:barangs,id'],
+        ];
+        $rules += $stock ? [
+            'category' => ['nullable', 'string', 'exists:barangs,category'],
+            'stock_state' => ['nullable', 'in:available,low,empty'],
+        ] : [
+            'start_date' => ['nullable', 'string'],
+            'end_date' => ['nullable', 'string'],
+            'pengguna_id' => ['nullable', 'integer', 'exists:users,id'],
+            'supplier_id' => ['nullable', 'string', 'exists:suppliers,id'],
+            'status' => ['nullable', 'in:all,active,cancelled'],
+        ];
+        $filters = $request->validate($rules, [
+            '*.exists' => 'Pilihan filter tidak tersedia.',
+            '*.in' => 'Pilihan filter tidak valid.',
+            '*.string' => 'Format filter tidak valid.',
+            '*.integer' => 'Pilihan pengguna tidak valid.',
+            'q.max' => 'Pencarian maksimal 255 karakter.',
+        ]);
+        foreach (['start_date', 'end_date'] as $field) {
+            if (! empty($filters[$field])) {
+                $filters[$field] = InventoryDate::parse($filters[$field], $field)->format('Y-m-d');
+            }
+        }
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])
+            && InventoryDate::parse($filters['start_date'], 'start_date') > InventoryDate::parse($filters['end_date'], 'end_date')) {
+            throw ValidationException::withMessages(['end_date' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.']);
+        }
+
+        return $filters;
+    }
+
+    private function filterOptions(bool $stock): array
+    {
+        $options = ['items' => Barang::orderBy('name')->get(['id', 'name'])];
+        if ($stock) {
+            $options['categories'] = Barang::whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
+        } else {
+            $options['users'] = User::orderBy('name')->get(['id', 'name']);
+            $options['suppliers'] = Supplier::orderBy('name')->get(['id', 'name']);
+        }
+
+        return $options;
+    }
+
+    private function barangMasukQuery(string $search, array $filters = []): Builder
     {
         return BarangMasuk::query()
+            ->when($filters['barang_id'] ?? null, fn ($query, $value) => $query->where('barang_id', $value))
+            ->when($filters['pengguna_id'] ?? null, fn ($query, $value) => $query->where('pengguna_id', $value))
+            ->when($filters['start_date'] ?? null, fn ($query, $value) => $query->whereDate('tanggal_masuk', '>=', $value))
+            ->when($filters['end_date'] ?? null, fn ($query, $value) => $query->whereDate('tanggal_masuk', '<=', $value))
+            ->when(($filters['status'] ?? '') === 'active', fn ($query) => $query->whereNull('reversed_at'))
+            ->when(($filters['status'] ?? '') === 'cancelled', fn ($query) => $query->whereNotNull('reversed_at'))
+            ->when($filters['supplier_id'] ?? null, fn ($query, $value) => $query->where('supplier_id', $value))
             ->with(['pengguna:id,name', 'barang:id,name', 'supplier:id,name'])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $innerQuery) use ($search): void {
@@ -189,9 +261,15 @@ class LaporanController extends Controller
             });
     }
 
-    private function barangKeluarQuery(string $search): Builder
+    private function barangKeluarQuery(string $search, array $filters = []): Builder
     {
         return BarangKeluar::query()
+            ->when($filters['barang_id'] ?? null, fn ($query, $value) => $query->where('barang_id', $value))
+            ->when($filters['pengguna_id'] ?? null, fn ($query, $value) => $query->where('pengguna_id', $value))
+            ->when($filters['start_date'] ?? null, fn ($query, $value) => $query->whereDate('tanggal_keluar', '>=', $value))
+            ->when($filters['end_date'] ?? null, fn ($query, $value) => $query->whereDate('tanggal_keluar', '<=', $value))
+            ->when(($filters['status'] ?? '') === 'active', fn ($query) => $query->whereNull('reversed_at'))
+            ->when(($filters['status'] ?? '') === 'cancelled', fn ($query) => $query->whereNotNull('reversed_at'))
             ->with(['pengguna:id,name', 'barang:id,name'])
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $innerQuery) use ($search): void {
@@ -230,9 +308,27 @@ class LaporanController extends Controller
             'align' => in_array($index, $center, true) ? 'center' : (in_array($index, $right, true) ? 'right' : 'left')], array_keys($widths), $widths);
     }
 
-    private function filteredStocks(string $search): Collection
+    private function filteredStocks(string $search, array $filters = []): Collection
     {
+        $items = Barang::query()->get(['id', 'category', 'minimum_stock'])->keyBy('id');
+
         return $this->stockData()
+            ->filter(function (array $stock) use ($filters, $items): bool {
+                $item = $items->get($stock['item_id']);
+                if (filled($filters['barang_id'] ?? null) && $stock['item_id'] !== $filters['barang_id']) {
+                    return false;
+                }
+                if (filled($filters['category'] ?? null) && $item?->category !== $filters['category']) {
+                    return false;
+                }
+
+                return match ($filters['stock_state'] ?? '') {
+                    'available' => $stock['stock'] > ($item?->minimum_stock ?? 0),
+                    'low' => $stock['stock'] > 0 && $stock['stock'] <= ($item?->minimum_stock ?? 0),
+                    'empty' => $stock['stock'] === 0,
+                    default => true,
+                };
+            })->values()
             ->when($search !== '', function (Collection $collection) use ($search): Collection {
                 $keyword = mb_strtolower($search);
 

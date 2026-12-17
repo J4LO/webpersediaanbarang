@@ -9,6 +9,7 @@ use App\Services\FifoInventoryService;
 use App\Services\InventoryPostingRequest;
 use App\Support\InventoryDate;
 use App\Support\InventoryDisplay;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -44,6 +45,38 @@ class BarangKeluarController extends Controller
             'items' => $this->itemOptions(),
             'generatedCode' => __('Otomatis saat disimpan'),
         ]);
+    }
+
+    public function preview(Request $request): JsonResponse
+    {
+        $payload = $request->validate([
+            'barang_id' => ['required', 'string', 'exists:barangs,id'],
+            'tanggal_keluar' => ['required', 'string'],
+            'jumlah_keluar' => ['required', 'integer', 'min:1', 'max:4294967295'],
+        ], [
+            'barang_id.required' => 'Pilih barang terlebih dahulu.',
+            'barang_id.exists' => 'Barang tidak tersedia.',
+            'tanggal_keluar.required' => 'Tanggal keluar wajib diisi.',
+            'jumlah_keluar.required' => 'Jumlah keluar wajib diisi.',
+            'jumlah_keluar.integer' => 'Jumlah keluar harus berupa bilangan bulat.',
+            'jumlah_keluar.min' => 'Jumlah keluar minimal 1 unit.',
+            'jumlah_keluar.max' => 'Jumlah keluar melebihi batas yang didukung.',
+        ]);
+        $plan = app(FifoInventoryService::class)->previewIssue($payload);
+
+        return response()->json([
+            'available' => $plan['available'],
+            'quantity' => $plan['quantity'],
+            'unit_hpp' => InventoryDisplay::rupiah($plan['hpp']),
+            'total_hpp' => InventoryDisplay::rupiah($plan['total_hpp']),
+            'allocations' => array_map(fn (array $allocation): array => [
+                'batch_code' => $allocation['batch']->displayCode(),
+                'date' => InventoryDisplay::date($allocation['batch']->tanggal_masuk),
+                'quantity' => $allocation['quantity'],
+                'unit_cost' => InventoryDisplay::rupiah($allocation['unit_cost']),
+                'subtotal' => InventoryDisplay::rupiah($allocation['total_cost']),
+            ], $plan['allocations']),
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function store(Request $request): RedirectResponse
@@ -168,7 +201,11 @@ class BarangKeluarController extends Controller
             'barang_id' => ['required', 'string', 'exists:barangs,id'],
             'jumlah_keluar' => ['required', 'integer', 'min:1', 'max:4294967295'],
             'tanggal_keluar' => ['required', 'string'],
-            'bukti_keluar' => ['nullable', 'image', 'max:2048'],
+            'bukti_keluar' => ['required', 'image', 'max:2048'],
+        ], [
+            'bukti_keluar.required' => 'Bukti barang keluar wajib diunggah.',
+            'bukti_keluar.image' => 'Bukti barang keluar harus berupa gambar.',
+            'bukti_keluar.max' => 'Ukuran bukti barang keluar maksimal 2 MB.',
         ]);
         $payload[$field] = InventoryDate::parse($payload[$field], $field)->format('Y-m-d');
 

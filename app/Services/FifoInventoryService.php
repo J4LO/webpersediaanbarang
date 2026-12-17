@@ -7,6 +7,8 @@ use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
 use App\Support\InventoryDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,12 +28,17 @@ class FifoInventoryService
             DB::table('barangs')->where('id', $itemId)->update(['id' => $itemId]);
         }
         $item = Barang::query()->whereKey($itemId)->lockForUpdate()->firstOrFail();
+        $this->assertReady($itemId);
+
+        return $item;
+    }
+
+    private function assertReady(string $itemId): void
+    {
         if (BarangMasuk::where('barang_id', $itemId)->whereNull('remaining_quantity')->exists()
             || BarangKeluar::where('barang_id', $itemId)->whereNull('fifo_processed_at')->exists()) {
             $this->reject('Riwayat barang belum direkonsiliasi. Jalankan audit FIFO dan backfill yang disetujui.');
         }
-
-        return $item;
     }
 
     private function checkDate(string $itemId, \DateTimeImmutable $date): void
@@ -75,46 +82,87 @@ class FifoInventoryService
             $item = $this->lockItem($payload['barang_id']);
             $this->checkDate($payload['barang_id'], $date);
             $quantity = (int) $payload['jumlah_keluar'];
-            if ($quantity < 1) {
-                $this->reject('Jumlah keluar harus positif.');
-            }
-            $batches = BarangMasuk::where('barang_id', $payload['barang_id'])
-                ->whereNull('reversed_at')->where('remaining_quantity', '>', 0)
-                ->whereDate('tanggal_masuk', '<=', $payload['tanggal_keluar'])
-                ->orderBy('tanggal_masuk')->orderBy('id')->lockForUpdate()->get();
-            if ($batches->sum('remaining_quantity') < $quantity) {
-                throw ValidationException::withMessages(['jumlah_keluar' => 'Stok tidak mencukupi. Stok tersedia '.$batches->sum('remaining_quantity').' unit, sedangkan jumlah yang diminta '.$quantity.' unit.']);
-            }
+            $batches = $this->eligibleBatches($payload['barang_id'], $date)->lockForUpdate()->get();
+            $plan = $this->allocationPlan($batches, $quantity);
             $entry = BarangKeluar::create(array_merge($payload, [
                 'kode_barang_keluar' => 'BK-'.Str::ulid(),
                 'hpp' => '0.00', 'total_hpp' => '0.00', 'fifo_processed_at' => now(),
             ]));
-            $needed = $quantity;
-            $total = 0;
-            foreach ($batches as $batch) {
-                if ($needed === 0) {
-                    break;
-                }
-                $take = min($needed, $batch->remaining_quantity);
-                $cost = InventoryMoney::total($batch->harga_beli, $take);
-                $total += $cost;
-                InventoryMoney::decimal($total);
+            foreach ($plan['allocations'] as $allocation) {
                 $entry->alokasis()->create([
-                    'barang_masuk_id' => $batch->id, 'quantity' => $take,
-                    'unit_cost' => $batch->harga_beli, 'total_cost' => InventoryMoney::decimal($cost),
+                    'barang_masuk_id' => $allocation['batch']->id,
+                    'quantity' => $allocation['quantity'],
+                    'unit_cost' => $allocation['unit_cost'],
+                    'total_cost' => $allocation['total_cost'],
                 ]);
-                $batch->decrement('remaining_quantity', $take);
-                $needed -= $take;
+                $allocation['batch']->decrement('remaining_quantity', $allocation['quantity']);
             }
-            $entry->update([
-                'total_hpp' => InventoryMoney::decimal($total),
-                'hpp' => InventoryMoney::decimal(intdiv($total, $quantity) + (($total % $quantity) * 2 >= $quantity ? 1 : 0)),
-            ]);
+            $entry->update(['total_hpp' => $plan['total_hpp'], 'hpp' => $plan['hpp']]);
             $this->notify('stock_out', $entry);
             $this->stockChanged($item, -$quantity);
 
             return $entry;
         });
+    }
+
+    public function previewIssue(array $payload): array
+    {
+        $date = InventoryDate::parse($payload['tanggal_keluar'] ?? null, 'tanggal_keluar');
+
+        // Read from one database snapshot without claiming stock or posting requests.
+        return DB::transaction(function () use ($payload, $date): array {
+            Barang::whereKey($payload['barang_id'])->firstOrFail();
+            $this->assertReady($payload['barang_id']);
+            $this->checkDate($payload['barang_id'], $date);
+
+            return $this->allocationPlan(
+                $this->eligibleBatches($payload['barang_id'], $date)->get(),
+                (int) $payload['jumlah_keluar']
+            );
+        });
+    }
+
+    private function eligibleBatches(string $itemId, \DateTimeImmutable $date): Builder
+    {
+        return BarangMasuk::where('barang_id', $itemId)
+            ->whereNull('reversed_at')->where('remaining_quantity', '>', 0)
+            ->whereDate('tanggal_masuk', '<=', $date->format('Y-m-d'))
+            ->orderBy('tanggal_masuk')->orderBy('id');
+    }
+
+    private function allocationPlan(Collection $batches, int $quantity): array
+    {
+        if ($quantity < 1) {
+            $this->reject('Jumlah keluar harus positif.');
+        }
+        $available = (int) $batches->sum('remaining_quantity');
+        if ($available < $quantity) {
+            throw ValidationException::withMessages(['jumlah_keluar' => 'Stok tidak mencukupi. Stok tersedia '.$available.' unit, sedangkan jumlah yang diminta '.$quantity.' unit.']);
+        }
+        $needed = $quantity;
+        $total = 0;
+        $allocations = [];
+        foreach ($batches as $batch) {
+            if ($needed === 0) {
+                break;
+            }
+            $take = min($needed, $batch->remaining_quantity);
+            $cost = InventoryMoney::total($batch->harga_beli, $take);
+            $total += $cost;
+            InventoryMoney::decimal($total);
+            $allocations[] = [
+                'batch' => $batch, 'quantity' => $take,
+                'unit_cost' => $batch->harga_beli,
+                'total_cost' => InventoryMoney::decimal($cost),
+            ];
+            $needed -= $take;
+        }
+
+        return [
+            'available' => $available, 'quantity' => $quantity, 'allocations' => $allocations,
+            'total_hpp' => InventoryMoney::decimal($total),
+            'hpp' => InventoryMoney::decimal(intdiv($total, $quantity) + (($total % $quantity) * 2 >= $quantity ? 1 : 0)),
+        ];
     }
 
     public function reverse(BarangMasuk|BarangKeluar $entry, int $actorId): void

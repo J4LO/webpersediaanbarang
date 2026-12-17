@@ -1,6 +1,6 @@
 <x-app-layout>
-    <div class="table-page-shell">
-        <div class="mx-auto max-w-7xl space-y-5">
+    <div class="app-page">
+        <div class="app-page-content space-y-5">
             <x-page-header>
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Laporan') }}</h1>

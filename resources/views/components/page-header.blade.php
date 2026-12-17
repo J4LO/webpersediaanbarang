@@ -1,4 +1,4 @@
-﻿<header {{ $attributes->class(['flex items-center justify-between gap-3 overflow-visible']) }} data-page-header>
+<header {{ $attributes->class(['flex items-center justify-between gap-3 overflow-visible']) }} data-page-header>
     <div class="min-w-0 flex-1">
         {{ $slot }}
     </div>

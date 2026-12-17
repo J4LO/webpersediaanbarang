@@ -40,9 +40,9 @@
     }" class="min-h-screen bg-[#f0f0ec]">
         @include('layouts.navigation')
 
-        <div class="min-h-screen lg:pl-[17.5rem]">
+        <div class="app-main">
             <!-- Page Content -->
-            <main>
+            <main class="app-content">
                 {{ $slot }}
             </main>
         </div>

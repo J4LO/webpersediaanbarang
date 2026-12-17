@@ -5,8 +5,8 @@
 
 @endphp
 
-<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" data-barang-keluar-form>
-    <div class="grid gap-x-6 gap-y-7 md:grid-cols-2">
+<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" data-barang-keluar-form data-fifo-preview-url="{{ route('barang-keluar.preview') }}">
+    <div class="grid min-w-0 grid-cols-1 gap-x-6 gap-y-7 md:grid-cols-2">
         <div class="md:col-span-2">
             <label class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('ID Barang Keluar') }}</label>
             <input type="text" value="{{ $generatedCode }}" class="block w-full rounded-xl border-slate-300 bg-slate-50 text-sm shadow-sm focus:border-slate-300 focus:ring-0" readonly />
@@ -36,16 +36,6 @@
         </div>
 
         <div>
-            <label for="hpp_display" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Harga Pokok Penjualan HPP (Otomatis)') }}</label>
-            <input id="hpp_display" type="text" value="{{ __('Dihitung dari alokasi FIFO saat disimpan') }}" class="block w-full rounded-xl border-slate-300 bg-slate-50 text-sm shadow-sm focus:border-slate-300 focus:ring-0" readonly />
-        </div>
-
-        <div>
-            <label for="total_hpp_display" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Total Harga Pokok Penjualan HPP (Otomatis)') }}</label>
-            <input id="total_hpp_display" type="text" value="{{ __('Dihitung dari alokasi FIFO saat disimpan') }}" class="block w-full rounded-xl border-slate-300 bg-slate-50 text-sm shadow-sm focus:border-slate-300 focus:ring-0" readonly />
-        </div>
-
-        <div>
             <label for="tanggal_keluar" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Tanggal Keluar') }}</label>
             <x-business-date name="tanggal_keluar" :value="$tanggalKeluarValue" />
             @error('tanggal_keluar')
@@ -61,9 +51,11 @@
             @enderror
         </div>
 
+        @include('barang-keluar.partials.fifo-preview')
+
         <div class="md:col-span-2">
-            <label for="bukti_keluar" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Upload Bukti Barang Keluar (Foto, Maks. 2MB)') }}</label>
-            <input id="bukti_keluar" type="file" name="bukti_keluar" accept="image/png,image/jpeg,image/jpg,image/webp" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-[#e6ede8] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[#284034] hover:file:bg-[#d8e4dc]" />
+            <label for="bukti_keluar" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Upload Bukti Barang Keluar (Foto, Maks. 2MB)') }} <span class="text-red-600" aria-hidden="true">*</span><span class="sr-only"> (wajib diisi)</span></label>
+            <input id="bukti_keluar" type="file" name="bukti_keluar" required aria-required="true" accept="image/png,image/jpeg,image/jpg,image/webp" class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-600 file:me-3 file:rounded-lg file:border-0 file:bg-[#e6ede8] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[#284034] hover:file:bg-[#d8e4dc]" />
             <p class="mt-1 text-xs text-slate-500">{{ __('Format: JPG, JPEG, PNG, WEBP. Maksimal ukuran 2MB.') }}</p>
             @error('bukti_keluar')
                 <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
@@ -87,6 +79,6 @@
     </a>
     <button type="submit" :disabled="saving" :aria-busy="saving" class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
         <x-lucide-save class="h-4 w-4" />
-        <span x-text="saving ? 'Menyimpan…' : @js($submitLabel)">{{ $submitLabel }}</span>
+        <span x-text="saving ? 'MenyimpanÃ¢â‚¬Â¦' : @js($submitLabel)">{{ $submitLabel }}</span>
     </button>
 </div>

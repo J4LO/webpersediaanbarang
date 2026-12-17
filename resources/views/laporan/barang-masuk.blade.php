@@ -1,6 +1,6 @@
 <x-app-layout>
-    <div class="table-page-shell">
-        <div class="mx-auto max-w-7xl space-y-5">
+    <div class="app-page">
+        <div class="app-page-content space-y-5">
             <x-page-header>
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Laporan Barang Masuk') }}</h1>
@@ -10,19 +10,7 @@
 
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 bg-white px-6 py-6">
-                    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                        <form method="GET" action="{{ route('laporan.barang-masuk.index') }}" class="w-full md:w-auto">
-                            <label class="relative block">
-                                <x-lucide-search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Cari') }}" aria-label="{{ __('Cari transaksi') }}" class="w-full rounded-xl border-slate-300 pl-9 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064] md:w-56" />
-                            </label>
-                        </form>
-
-                        <a href="{{ route('laporan.barang-masuk.export', ['q' => $search]) }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#284034] px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
-                            <x-lucide-download class="h-4 w-4" />
-                            <span>{{ __('Export') }}</span>
-                        </a>
-                    </div>
+                    <x-report-filters kind="masuk" :filters="$filters" :options="$filterOptions" />
                 </div>
 
                 <div class="overflow-x-auto">

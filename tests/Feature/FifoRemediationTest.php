@@ -22,10 +22,11 @@ beforeEach(function () {
     $role = Role::create(['name' => 'Posting operator', 'permissions' => Role::fullPermissions()]);
     $this->operator = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
     $this->actingAs($this->operator);
+    Storage::fake('public');
     $this->receipt = ['barang_id' => 'BRG-001', 'supplier_id' => 'SUP-001', 'tanggal_masuk' => '29-02-2024',
-        'jumlah_barang' => 4, 'hpp' => '1.25', 'idempotency_key' => (string) Str::uuid()];
+        'jumlah_barang' => 4, 'hpp' => '1.25', 'bukti_masuk' => UploadedFile::fake()->createWithContent('receipt.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')), 'idempotency_key' => (string) Str::uuid()];
     $this->issue = ['barang_id' => 'BRG-001', 'tanggal_keluar' => '01-01-2025',
-        'jumlah_keluar' => 1, 'idempotency_key' => (string) Str::uuid()];
+        'jumlah_keluar' => 1, 'bukti_keluar' => UploadedFile::fake()->createWithContent('issue.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')), 'idempotency_key' => (string) Str::uuid()];
 });
 
 test('posting replays the original result after reversal and cutoff with one effect per intent', function () {
@@ -166,6 +167,7 @@ test('aging visits every eligible receipt across chunk boundaries only once', fu
 })->with([99, 100, 101, 205]);
 
 test('receipt attachment bytes are part of the request identity and retries keep one upload', function () {
+    unset($this->receipt['bukti_masuk']);
     Storage::fake('public');
     $image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=');
     $upload = fn (string $data) => UploadedFile::fake()->createWithContent('receipt.png', $data);
@@ -209,3 +211,27 @@ test('business date forms restore canonical dates as localized calendar inputs',
             ->assertSee('name="'.$field.'" value="2024-02-29"', false);
     }
 });
+
+test('posting requires an attachment and renders its required indicator', function (string $direction) {
+    $field = 'bukti_'.$direction;
+    $payload = $direction === 'masuk' ? $this->receipt : $this->issue;
+    unset($payload[$field]);
+    $before = [BarangMasuk::count(), BarangKeluar::count(), DB::table('notifications')->count(), DB::table('inventory_posting_requests')->count()];
+    $this->postJson('/barang-'.$direction, $payload)->assertUnprocessable()
+        ->assertJsonValidationErrors($field)
+        ->assertJsonPath('errors.'.$field.'.0', 'Bukti barang '.$direction.' wajib diunggah.');
+    expect([BarangMasuk::count(), BarangKeluar::count(), DB::table('notifications')->count(), DB::table('inventory_posting_requests')->count()])->toBe($before);
+    $this->get('/barang-'.$direction.'/create')->assertOk()
+        ->assertSee('name="'.$field.'" required aria-required="true"', false)
+        ->assertSee('<span class="text-red-600" aria-hidden="true">*</span>', false);
+})->with(['masuk', 'keluar']);
+
+test('posting still rejects a non-image or oversized attachment', function (string $direction, bool $oversized) {
+    $field = 'bukti_'.$direction;
+    $payload = $direction === 'masuk' ? $this->receipt : $this->issue;
+    $payload[$field] = $oversized
+        ? UploadedFile::fake()->createWithContent('proof.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='))->size(2049)
+        : UploadedFile::fake()->createWithContent('proof.txt', 'invalid image');
+    $this->postJson('/barang-'.$direction, $payload)->assertUnprocessable()->assertJsonValidationErrors($field);
+    expect(BarangMasuk::count())->toBe(0)->and(BarangKeluar::count())->toBe(0);
+})->with(['masuk', 'keluar'])->with([false, true]);

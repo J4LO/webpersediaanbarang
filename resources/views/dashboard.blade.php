@@ -9,10 +9,8 @@
             ['icon' => 'box', 'bg' => 'bg-[#f4ece0]', 'text' => 'text-[#b88938]', 'spark' => '#d8a858'],
         ];
     @endphp
-    <div class="bg-[#f0f0ec] px-4 py-3.5 sm:px-6 lg:pl-0.5 lg:pr-3.5 lg:min-h-screen flex flex-col" data-dashboard-root>
-        <div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4">
-            
-            <!-- Header -->
+    <div class="app-page flex flex-col" data-dashboard-root>
+        <div class="app-page-content flex flex-1 flex-col gap-5">
             <x-page-header>
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-slate-800">

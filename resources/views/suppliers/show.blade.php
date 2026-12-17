@@ -4,17 +4,16 @@
         $canUpdateSupplier = $authUser?->hasPermission('data_supplier', 'update') ?? false;
     @endphp
 
-    <div class="px-4 py-6 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-7xl space-y-5">
-            <a href="{{ route('suppliers.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#284034] hover:text-[#508064]">
-                <x-lucide-arrow-left class="h-4 w-4" />
-                <span>{{ __('Kembali') }}</span>
-            </a>
-
+    <div class="app-page">
+        <div class="app-page-content space-y-5">
             <x-page-header>
                 <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Detail Supplier') }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ __('Lihat informasi lengkap supplier.') }}</p>
             </x-page-header>
+            <a href="{{ route('suppliers.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#284034] hover:text-[#508064]">
+                <x-lucide-arrow-left class="h-4 w-4" />
+                <span>{{ __('Kembali') }}</span>
+            </a>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="grid gap-x-6 gap-y-7 md:grid-cols-2">

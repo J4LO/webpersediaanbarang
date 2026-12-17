@@ -102,7 +102,7 @@ $sidebarItems = collect([
                 'feature' => 'laporan',
             ],
             [
-                'label' => __('Laporan Stock'),
+                'label' => __('Laporan Persediaan'),
                 'route' => 'laporan.stock.index',
                 'active' => ['laporan.stock.*'],
                 'icon' => 'archive',
@@ -159,21 +159,21 @@ $sidebarItems = collect([
 
 <div x-cloak x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" @click="sidebarOpen = false"></div>
 
-<aside class="fixed inset-y-0 left-0 z-50 flex w-[17.5rem] -translate-x-full p-3.5 text-slate-700 transition-transform duration-300 ease-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : ''" @keydown.escape.window="sidebarOpen = false">
-    <div class="flex h-full w-full flex-col rounded-3xl border border-stone-200/90 bg-[#fcfcfc] px-3.5 pb-4 pt-4 shadow-[0_18px_42px_rgba(40,64,52,0.06)]">
+<aside class="fixed inset-y-0 left-0 z-50 flex w-[17.5rem] -translate-x-full p-3.5 text-[#d9e2dc] transition-transform duration-300 ease-out lg:translate-x-0" :class="sidebarOpen ? 'translate-x-0' : ''" @keydown.escape.window="sidebarOpen = false">
+    <div class="flex h-full w-full flex-col rounded-3xl border border-[#354b40] bg-[#243c32] px-3.5 pb-4 pt-4 shadow-[0_18px_42px_rgba(40,64,52,0.06)]">
         <div class="relative flex items-center justify-center">
             <a href="{{ route('dashboard') }}" class="inline-flex items-center justify-center" @click="sidebarOpen = false">
                 <img src="{{ asset('logopersediaan.png') }}" alt="{{ __('Logo Persediaan') }}" class="h-10 w-auto" />
             </a>
 
-            <button type="button" class="absolute right-0 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-stone-200/70 lg:hidden" @click="sidebarOpen = false" aria-label="{{ __('Tutup sidebar') }}">
+            <button type="button" class="absolute right-0 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#91a59a] transition hover:bg-[#354f42] lg:hidden" @click="sidebarOpen = false" aria-label="{{ __('Tutup sidebar') }}">
                 <x-lucide-x class="h-4 w-4" />
             </button>
         </div>
 
-        <label class="mt-4 flex items-center gap-2.5 rounded-xl border border-stone-200 bg-[#f5f5f2] px-3 py-2.5 text-slate-400">
+        <label class="mt-4 flex items-center gap-2.5 rounded-xl border border-[#354b40] bg-[#1c3028] px-3 py-2.5 text-[#91a59a]">
             <x-lucide-search class="h-4 w-4 shrink-0" />
-            <input type="text" x-model.debounce.150ms="sidebarSearch" placeholder="{{ __('Search Menu') }}" class="w-full border-0 bg-transparent p-0 text-sm text-slate-600 placeholder:text-slate-400 focus:ring-0" />
+            <input type="text" x-model.debounce.150ms="sidebarSearch" placeholder="{{ __('Search Menu') }}" class="w-full border-0 bg-transparent p-0 text-sm text-[#c5d2ca] placeholder:text-[#91a59a] focus:ring-0" />
         </label>
 
         <nav class="mt-4 space-y-1.5">
@@ -189,8 +189,8 @@ $sidebarItems = collect([
 
             @if ($hasChildren)
             <div x-data="{ open: {{ $isActive ? 'true' : 'false' }} }" x-show="sidebarItemVisible(@js($itemSearchTargets))" x-effect="if (sidebarSearch.trim() !== '' && sidebarItemVisible(@js($itemSearchTargets))) { open = true; }" class="space-y-1">
-                <button type="button" @click="open = !open" @class([ 'group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition' , 'bg-[#284034] text-white shadow-[0_8px_18px_rgba(40,64,52,0.22)]'=> $isActive,
-                    'text-slate-700 hover:bg-[#eef2ee]' => ! $isActive,
+                <button type="button" @click="open = !open" @class([ 'group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition' , 'bg-[#d4b348] text-[#fffdf3] shadow-[0_8px_18px_rgba(40,64,52,0.22)]'=> $isActive,
+                    'text-[#d9e2dc] hover:bg-[#354f42]' => ! $isActive,
                     ])
                     >
                     <x-dynamic-component :component="'lucide-'.$item['icon']" class="h-[17px] w-[17px] shrink-0" />
@@ -206,8 +206,8 @@ $sidebarItems = collect([
                     $childUrl = $hasChildRoute ? route($child['route']) : '#';
                     @endphp
 
-                    <a href="{{ $childUrl }}" x-show="sidebarMatch(@js($item['label'])) || sidebarMatch(@js($child['label']))" @click="{{ $hasChildRoute ? 'sidebarOpen = false' : '$event.preventDefault()' }}" @class([ 'group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition' , 'text-[#284034] bg-[#e6ede8]' => $isChildActive,
-                        'text-slate-600 hover:bg-[#eef2ee]' => ! $isChildActive,
+                    <a href="{{ $childUrl }}" x-show="sidebarMatch(@js($item['label'])) || sidebarMatch(@js($child['label']))" @click="{{ $hasChildRoute ? 'sidebarOpen = false' : '$event.preventDefault()' }}" @class([ 'group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition' , 'text-[#f0d777] bg-[#354f42]' => $isChildActive,
+                        'text-[#c5d2ca] hover:bg-[#354f42]' => ! $isChildActive,
                         ])
                         >
                         <x-dynamic-component :component="'lucide-'.$child['icon']" class="h-4 w-4 shrink-0" />
@@ -217,8 +217,8 @@ $sidebarItems = collect([
                 </div>
             </div>
             @else
-            <a href="{{ $targetUrl }}" x-show="sidebarItemVisible(@js($itemSearchTargets))" @click="{{ $hasRoute ? 'sidebarOpen = false' : '$event.preventDefault()' }}" @class([ 'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition' , 'bg-[#284034] text-white shadow-[0_8px_18px_rgba(40,64,52,0.22)]'=> $isActive,
-                'text-slate-700 hover:bg-[#eef2ee]' => ! $isActive,
+            <a href="{{ $targetUrl }}" x-show="sidebarItemVisible(@js($itemSearchTargets))" @click="{{ $hasRoute ? 'sidebarOpen = false' : '$event.preventDefault()' }}" @class([ 'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition' , 'bg-[#d4b348] text-[#fffdf3] shadow-[0_8px_18px_rgba(40,64,52,0.22)]'=> $isActive,
+                'text-[#d9e2dc] hover:bg-[#354f42]' => ! $isActive,
                 ])
                 >
                 <x-dynamic-component :component="'lucide-'.$item['icon']" class="h-[17px] w-[17px] shrink-0" />
@@ -232,20 +232,20 @@ $sidebarItems = collect([
             @endforeach
         </nav>
 
-        <div class="mt-auto border-t border-stone-200 pt-4">
+        <div class="mt-auto border-t border-[#354b40] pt-4">
             <div class="flex items-center gap-2.5 rounded-xl px-1.5 py-1.5">
-                <div class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#e6ede8] via-[#d8e4dc] to-[#f4ece0] text-sm font-semibold text-[#284034]">
+                <div class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#e8ece5] via-[#e8ece5] to-[#e8ece5] text-sm font-semibold text-[#284034]">
                     {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                 </div>
 
                 <div class="min-w-0">
-                    <p class="truncate text-sm font-semibold text-slate-700">{{ Auth::user()->name }}</p>
-                    <p class="truncate text-xs text-slate-500">{{ $userRole }}</p>
+                    <p class="truncate text-sm font-semibold text-[#d9e2dc]">{{ Auth::user()->name }}</p>
+                    <p class="truncate text-xs text-[#91a59a]">{{ $userRole }}</p>
                 </div>
 
                 <form method="POST" action="{{ route('logout') }}" class="ms-auto">
                     @csrf
-                    <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-[#eef2ee] hover:text-[#284034]" aria-label="{{ __('Logout') }}">
+                    <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#91a59a] transition hover:bg-[#354f42] hover:text-[#f0d777]" aria-label="{{ __('Logout') }}">
                         <x-lucide-log-out class="h-4 w-4" />
                     </button>
                 </form>

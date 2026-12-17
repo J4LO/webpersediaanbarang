@@ -107,6 +107,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('barang-keluar')->name('barang-keluar.')->group(function () {
+        Route::get('/preview', [BarangKeluarController::class, 'preview'])
+            ->middleware('permission:barang_keluar,create')
+            ->name('preview');
         Route::get('/', [BarangKeluarController::class, 'index'])
             ->middleware('permission:barang_keluar,read')
             ->name('index');

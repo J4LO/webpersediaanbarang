@@ -7,20 +7,19 @@
         $canDeleteSupplier = $authUser?->hasPermission('data_supplier', 'delete') ?? false;
     @endphp
 
-    <div class="table-page-shell">
-        <div class="mx-auto max-w-7xl space-y-5">
-            @if (session('status'))
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
-                {{ session('status') }}
-            </div>
-            @endif
-
+    <div class="app-page">
+        <div class="app-page-content space-y-5">
             <x-page-header>
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Data Supplier') }}</h1>
                     <p class="mt-1 text-sm text-slate-500">{{ __('Kelola daftar supplier beserta kontak dan informasi profilnya.') }}</p>
                 </div>
             </x-page-header>
+            @if (session('status'))
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+                {{ session('status') }}
+            </div>
+            @endif
 
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="border-b border-slate-200 bg-white px-6 py-6">

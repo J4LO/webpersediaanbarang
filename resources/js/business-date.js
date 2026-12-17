@@ -21,8 +21,12 @@ export function initBusinessDates() {
         const message = 'Tanggal tidak valid. Gunakan format DD-MM-YYYY.';
         function sync() {
             const date = parseDate(input.value);
-            input.setCustomValidity(date ? '' : message);
-            hidden.value = date ? flatpickr.formatDate(date, 'Y-m-d') : input.value;
+            input.setCustomValidity(date || (!input.required && input.value === '') ? '' : message);
+            const value = date ? flatpickr.formatDate(date, 'Y-m-d') : input.value;
+            if (hidden.value !== value) {
+                hidden.value = value;
+                hidden.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         }
         input.addEventListener('blur', () => {
             const value = input.value;

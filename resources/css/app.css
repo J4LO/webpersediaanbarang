@@ -10,8 +10,38 @@
 }
 
 @layer components {
-    .table-page-shell {
-        @apply px-4 py-6 sm:px-6 lg:pl-1.5 lg:pr-4;
+    .app-main {
+        --sidebar-width: 17.5rem;
+        --sidebar-inset: 0.875rem;
+        --content-gap: 1.5rem;
+        min-width: 0;
+        min-height: 100vh;
+        padding: var(--sidebar-inset) 1rem 1.5rem;
+    }
+
+    @screen lg {
+        .app-main {
+            margin-left: calc(var(--sidebar-width) - var(--sidebar-inset) + var(--content-gap));
+            padding-left: 0;
+            padding-right: 1.5rem;
+        }
+    }
+
+    .app-content,
+    .app-page,
+    .app-page-content {
+        width: 100%;
+        min-width: 0;
+    }
+
+    [data-page-header] h1 {
+        overflow-wrap: anywhere;
+    }
+
+    [data-dashboard-root] .grid > *,
+    [data-dashboard-root] canvas {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .app-table {
