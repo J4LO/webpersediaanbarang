@@ -29,6 +29,18 @@ class InventoryNotificationService
         ], $type === 'stock_in' ? 'barang_masuk' : 'barang_keluar');
     }
 
+    public static function stockAlertCopy(string $type, string $itemName, int $quantity): array
+    {
+        $isOutOfStock = $type === 'out_of_stock';
+
+        return [
+            'title' => $isOutOfStock ? 'Persediaan Barang Habis' : 'Persediaan Barang Menipis',
+            'message' => $isOutOfStock
+                ? "Persediaan {$itemName} telah habis."
+                : "Persediaan {$itemName} tersisa {$quantity} unit. Segera lakukan penambahan persediaan.",
+        ];
+    }
+
     public function checkStock(Barang $item): void
     {
         if (InventoryStockEpisodes::available()) {
@@ -58,12 +70,11 @@ class InventoryNotificationService
         if (! $type) {
             return;
         }
+        $copy = self::stockAlertCopy($type, $item->name, $stock);
         $this->sendToEligible('stock:'.$item->id.':'.$type.':'.$stock, [
             'type' => $type,
-            'title' => $type === 'out_of_stock' ? 'Stok Barang Habis' : 'Stok Barang Menipis',
-            'message' => $type === 'out_of_stock'
-                ? "Stok {$item->name} telah habis."
-                : "{$item->name} tersisa {$stock} unit. Segera lakukan restock.",
+            'title' => $copy['title'],
+            'message' => $copy['message'],
             'url' => route('persediaan.index'),
             'created_at' => now()->toIso8601String(),
         ], 'data_persediaan');
@@ -82,8 +93,8 @@ class InventoryNotificationService
                         continue;
                     }
                     $this->sendToEligible('aging:'.$batch->id.':'.config('inventory.aging_days', 90), [
-                        'type' => 'aging_stock', 'title' => 'Peringatan Stok Lama',
-                        'message' => "Batch {$item->name} masih memiliki stok dan telah tersimpan lebih dari ".config('inventory.aging_days', 90).' hari.',
+                        'type' => 'aging_stock', 'title' => 'Peringatan Persediaan Lama',
+                        'message' => "Batch {$item->name} masih memiliki persediaan dan telah tersimpan lebih dari ".config('inventory.aging_days', 90).' hari.',
                         'url' => route('barang-masuk.index'), 'created_at' => now()->toIso8601String(),
                     ], 'data_persediaan');
                 }

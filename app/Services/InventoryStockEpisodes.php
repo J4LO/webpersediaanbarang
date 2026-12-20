@@ -50,12 +50,16 @@ final class InventoryStockEpisodes
             $pending = DB::table('inventory_stock_episodes')->where('barang_id', $itemId)
                 ->whereNull('delivered_at')->orderBy('id')->lockForUpdate()->get();
             foreach ($pending as $episode) {
-                $empty = $episode->alert_type === 'out_of_stock';
+                $copy = InventoryNotificationService::stockAlertCopy(
+                    (string) $episode->alert_type,
+                    (string) $item->name,
+                    (int) $episode->opening_quantity
+                );
                 $payload = [
                     'type' => $episode->alert_type, 'episode_id' => $episode->id,
                     'dedupe_key' => 'stock-episode:'.$episode->id,
-                    'title' => $empty ? 'Stok Barang Habis' : 'Stok Barang Menipis',
-                    'message' => $empty ? "Stok {$item->name} telah habis." : "{$item->name} tersisa {$episode->opening_quantity} unit. Segera lakukan restock.",
+                    'title' => $copy['title'],
+                    'message' => $copy['message'],
                     'url' => route('persediaan.index'), 'created_at' => $episode->opened_at,
                 ];
                 User::where('status', 'active')->with('role')->eachById(function (User $user) use ($payload): void {
