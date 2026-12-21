@@ -26,24 +26,35 @@
                                 <th scope="col" class="whitespace-nowrap w-px text-left">{{ __('Tanggal Keluar') }}</th>
                                 <th scope="col" class="whitespace-nowrap w-px text-right">{{ __('HPP per Unit') }}</th>
                                 <th scope="col" class="whitespace-nowrap w-px text-right">{{ __('Total HPP') }}</th>
+                                <th scope="col" class="whitespace-nowrap w-px text-center">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
                             @forelse ($entries as $entry)
                                 <tr class="transition hover:bg-slate-50/80">
                                     <td class="whitespace-nowrap text-center tabular-nums text-slate-600">{{ $entries->firstItem() + $loop->index }}</td>
-                                    <td class="whitespace-nowrap text-left font-semibold text-slate-900">{{ $entry->displayCode() }}</td>
+                                    <td class="whitespace-nowrap text-left font-semibold text-slate-900">
+                                        {{ $entry->displayCode() }}
+                                        @if ($entry->replaces)
+                                            <span class="block text-[11px] font-normal text-slate-400">{{ __('Pengganti :code', ['code' => $entry->replaces->displayCode()]) }}</span>
+                                        @elseif ($entry->replacedBy)
+                                            <span class="block text-[11px] font-normal text-amber-600">{{ __('-> :code', ['code' => $entry->replacedBy->displayCode()]) }}</span>
+                                        @endif
+                                    </td>
                                     <td class="break-words text-left text-slate-600">{{ $entry->pengguna?->name ?? '-' }}</td>
                                     <td class="whitespace-nowrap text-left text-slate-600">{{ $entry->barang_id }}</td>
                                     <td class="break-words text-left font-medium text-slate-900">{{ $entry->barang?->name ?? '-' }}</td>
                                     <td class="whitespace-nowrap text-center tabular-nums text-slate-600">{{ number_format((int) $entry->jumlah_keluar, 0, ',', '.') }}</td>
-                                    <td class="whitespace-nowrap text-left text-slate-600">{{ \App\Support\InventoryDisplay::date($entry->tanggal_keluar) }} @if($entry->reversed_at)<span class="text-rose-600">(Dibatalkan)</span>@endif</td>
+                                    <td class="whitespace-nowrap text-left text-slate-600">{{ \App\Support\InventoryDisplay::date($entry->tanggal_keluar) }}</td>
                                     <td class="whitespace-nowrap text-right tabular-nums text-slate-600">{{ \App\Support\InventoryDisplay::unitHpp($entry->total_hpp, (int) $entry->jumlah_keluar) }}</td>
                                     <td class="whitespace-nowrap text-right tabular-nums font-semibold text-slate-900">{{ \App\Support\InventoryDisplay::rupiah($entry->total_hpp) }}</td>
+                                    <td class="whitespace-nowrap text-center">
+                                        <x-transaction-status-badge :status="$entry->statusLabel()" />
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-6 py-12 text-center text-slate-500">
+                                    <td colspan="10" class="px-6 py-12 text-center text-slate-500">
                                         {{ __('Data laporan barang keluar belum tersedia.') }}
                                     </td>
                                 </tr>

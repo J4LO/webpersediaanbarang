@@ -94,6 +94,43 @@
             font-size: 8px;
             padding: 7px 4px;
         }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 7.5px;
+            font-weight: bold;
+            white-space: nowrap;
+            line-height: 1.1;
+        }
+        .status-aktif {
+            background-color: #DCFCE7;
+            color: #166534;
+        }
+        .status-dibatalkan {
+            background-color: #FEE2E2;
+            color: #B91C1C;
+        }
+        .status-dikoreksi {
+            background-color: #FEF3C7;
+            color: #92400E;
+        }
+        .status-nonaktif {
+            background-color: #F1F5F9;
+            color: #64748B;
+        }
+        .status-tersedia {
+            background-color: #DCFCE7;
+            color: #166534;
+        }
+        .status-menipis {
+            background-color: #FEF3C7;
+            color: #92400E;
+        }
+        .status-habis {
+            background-color: #FEE2E2;
+            color: #991B1B;
+        }
     </style>
 </head>
 <body>
@@ -116,7 +153,25 @@
                 <tr>
                     <td class="no-col">{{ $index + 1 }}</td>
                     @foreach ($row as $cell)
-                        <td class="text-{{ $columnStyles[$loop->index]['align'] ?? 'left' }}">{{ $cell }}</td>
+                        @php
+                            $headerName = $headers[$loop->index] ?? '';
+                            $normalizedStatus = strtolower(trim((string) $cell));
+                        @endphp
+                        <td class="text-{{ $columnStyles[$loop->index]['align'] ?? 'left' }}">
+                            @if (in_array($headerName, ['Status', 'Status Stok'], true))
+                                <span class="status-badge {{ match ($normalizedStatus) {
+                                    'dibatalkan' => 'status-dibatalkan',
+                                    'dikoreksi' => 'status-dikoreksi',
+                                    'nonaktif' => 'status-nonaktif',
+                                    'tersedia' => 'status-tersedia',
+                                    'menipis' => 'status-menipis',
+                                    'habis', 'anomali saldo' => 'status-habis',
+                                    default => 'status-aktif',
+                                } }}">{{ $cell }}</span>
+                            @else
+                                {{ $cell }}
+                            @endif
+                        </td>
                     @endforeach
                 </tr>
             @empty

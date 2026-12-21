@@ -9,10 +9,24 @@ final class InventoryDisplay
 {
     public static function rupiah(string $amount): string
     {
-        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '00');
+        $negative = str_starts_with($amount, '-');
+        $clean = ltrim($amount, '+-');
+        [$whole, $fraction] = array_pad(explode('.', $clean, 2), 2, '00');
         $whole = preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $whole);
 
-        return 'Rp'.$whole.((int) $fraction === 0 ? '' : ','.str_pad($fraction, 2, '0'));
+        return ($negative ? '-' : '').'Rp'.$whole.((int) $fraction === 0 ? '' : ','.str_pad($fraction, 2, '0'));
+    }
+
+    public static function signedRupiah(string $amount): string
+    {
+        $negative = str_starts_with($amount, '-');
+        $clean = ltrim($amount, '+-');
+        $cents = InventoryMoney::cents($clean);
+        if ($cents === 0) {
+            return self::rupiah('0.00');
+        }
+
+        return ($negative ? '-' : '+').self::rupiah(InventoryMoney::decimal($cents));
     }
 
     public static function date(?CarbonInterface $date): string

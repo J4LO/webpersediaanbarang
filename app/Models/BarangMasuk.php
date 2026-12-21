@@ -25,14 +25,19 @@ class BarangMasuk extends Model
         'hpp',
         'reversed_at',
         'reversed_by',
+        'cancel_reason',
+        'edited_at',
+        'edited_by',
         'remaining_quantity',
         'bukti_masuk_path',
+        'keterangan',
     ];
 
     protected function casts(): array
     {
         return [
             'reversed_at' => 'datetime',
+            'edited_at' => 'datetime',
             'remaining_quantity' => 'integer',
             'tanggal_masuk' => 'date',
             'harga_beli' => InventoryAmount::class,
@@ -69,5 +74,38 @@ class BarangMasuk extends Model
     public function pengguna(): BelongsTo
     {
         return $this->belongsTo(User::class, 'pengguna_id');
+    }
+
+    public function reversedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reversed_by');
+    }
+
+    public function editedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'edited_by');
+    }
+
+    public function auditTrails(): HasMany
+    {
+        return $this->hasMany(InventoryAuditTrail::class, 'transaction_id')
+            ->where('transaction_type', 'barang_masuk')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
+    public function isActive(): bool
+    {
+        return $this->reversed_at === null;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->reversed_at !== null;
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->isCancelled() ? 'Dibatalkan' : 'Aktif';
     }
 }

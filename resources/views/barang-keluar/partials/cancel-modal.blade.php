@@ -1,16 +1,79 @@
+@php
+    $snapshot = $itemStocks[$entry->barang_id] ?? ['stock' => 0, 'value_cents' => 0];
+    $currentStock = (int) ($snapshot['stock'] ?? 0);
+    $qty = (int) $entry->jumlah_keluar;
+    $projectedStock = $currentStock + $qty;
+    $unitLabel = $entry->barang?->unit ?: 'unit';
+@endphp
+
 <x-modal name="barang-keluar-cancel-{{ $entry->id }}" maxWidth="lg" focusable restore-focus>
     <section id="cancel-barang-keluar-{{ $entry->id }}" role="dialog" aria-modal="true" aria-labelledby="cancel-title-{{ $entry->id }}" aria-describedby="cancel-description-{{ $entry->id }}" class="p-6">
-        <h2 id="cancel-title-{{ $entry->id }}" class="text-xl font-semibold text-slate-900">{{ __('Batalkan Transaksi') }}</h2>
-        <p class="mt-3 text-sm font-medium text-slate-700">{{ $entry->displayCode() }} &middot; {{ $entry->barang?->name ?? $entry->barang_id }}</p>
-        <p id="cancel-description-{{ $entry->id }}" class="mt-3 text-sm leading-relaxed text-slate-600">
-            {{ __('Pembatalan akan mengembalikan :quantity unit ke batch penerimaan asal dan menambah stok tersedia. Riwayat transaksi serta alokasi FIFO tetap disimpan.', ['quantity' => number_format((int) $entry->jumlah_keluar, 0, ',', '.')]) }}
-        </p>
-        <p class="mt-2 text-sm text-slate-500">{{ __('Hanya transaksi keluar aktif terakhir untuk barang ini yang dapat dibatalkan.') }}</p>
-        <form method="POST" action="{{ route('barang-keluar.destroy', $entry) }}" class="mt-6 flex flex-wrap justify-end gap-3">
+        <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                    <x-lucide-ban class="h-5 w-5" />
+                </span>
+                <div>
+                    <h2 id="cancel-title-{{ $entry->id }}" class="text-lg font-semibold text-slate-900">{{ __('Batalkan Transaksi') }}</h2>
+                    <p class="text-xs text-slate-500">{{ __('Konfirmasi pembatalan transaksi barang keluar & reversal FIFO') }}</p>
+                </div>
+            </div>
+            <button type="button" x-on:click="$dispatch('close')" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="{{ __('Tutup') }}">
+                <x-lucide-x class="h-4 w-4" />
+            </button>
+        </div>
+
+        <dl class="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+            <div>
+                <dt class="text-xs text-slate-500">{{ __('ID Transaksi') }}</dt>
+                <dd class="mt-0.5 font-semibold text-slate-900">{{ $entry->displayCode() }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-slate-500">{{ __('Nama Barang') }}</dt>
+                <dd class="mt-0.5 font-medium text-slate-900">{{ $entry->barang?->name ?? $entry->barang_id }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-slate-500">{{ __('Jumlah Transaksi') }}</dt>
+                <dd class="mt-0.5 font-medium text-slate-900">{{ number_format($qty, 0, ',', '.') }} {{ $unitLabel }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-slate-500">{{ __('Dampak Nilai Persediaan') }}</dt>
+                <dd class="mt-0.5 font-semibold text-emerald-700">+{{ $formatRupiah($entry->total_hpp) }}</dd>
+            </div>
+            <div class="col-span-2 border-t border-slate-200 pt-2">
+                <dt class="text-xs text-slate-500">{{ __('Dampak terhadap Stok Tersedia') }}</dt>
+                <dd id="cancel-description-{{ $entry->id }}" class="mt-0.5 font-semibold text-emerald-700">
+                    {{ __('Pembatalan akan mengembalikan stok sebesar +:quantity :unit (:before -> :after :unit) ke masing-masing batch asal sesuai harga perolehan asli.', [
+                        'quantity' => number_format($qty, 0, ',', '.'),
+                        'unit' => $unitLabel,
+                        'before' => number_format($currentStock, 0, ',', '.'),
+                        'after' => number_format($projectedStock, 0, ',', '.'),
+                    ]) }}
+                </dd>
+            </div>
+        </dl>
+
+        <form method="POST" action="{{ route('barang-keluar.destroy', $entry) }}" x-data="{ submitting: false }" @submit="if (submitting) { $event.preventDefault() } else { submitting = true; $dispatch('modal-busy', { name: 'barang-keluar-cancel-{{ $entry->id }}', busy: true }) }" class="mt-4 space-y-4">
             @csrf
             @method('DELETE')
-            <x-secondary-button x-on:click="$dispatch('close')">{{ __('Kembali') }}</x-secondary-button>
-            <x-danger-button>{{ __('Ya, Batalkan Transaksi') }}</x-danger-button>
+
+            <div>
+                <label for="cancel_reason_bk_{{ $entry->id }}" class="mb-1.5 block text-sm font-semibold text-slate-700">
+                    {{ __('Alasan Pembatalan') }} <span class="text-red-600" aria-hidden="true">*</span>
+                </label>
+                <textarea id="cancel_reason_bk_{{ $entry->id }}" name="cancel_reason" rows="3" required minlength="3" maxlength="500" placeholder="{{ __('Tuliskan alasan pembatalan transaksi barang keluar (minimal 3 karakter)...') }}" class="block w-full rounded-xl border-slate-300 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064]">{{ old('cancel_reason') }}</textarea>
+            </div>
+
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+                {{ __('Histori transaksi, riwayat alokasi FIFO, serta audit trail tetap tersimpan secara permanen dan tidak dibuat batch penerimaan baru.') }}
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-2 pt-1">
+                <button type="button" x-on:click="$dispatch('close')" x-bind:disabled="submitting" class="inline-flex h-10 items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{{ __('Kembali') }}</button>
+                <button type="submit" :disabled="submitting" class="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 disabled:opacity-60">
+                    <span x-text="submitting ? '{{ __('Memproses...') }}' : '{{ __('Batalkan Transaksi') }}'">{{ __('Batalkan Transaksi') }}</span>
+                </button>
+            </div>
         </form>
     </section>
 </x-modal>

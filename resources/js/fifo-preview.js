@@ -1,13 +1,15 @@
 export function initFifoPreview() {
     document.querySelectorAll('[data-fifo-preview-url]').forEach((form) => {
         const panel = form.querySelector('[data-fifo-preview]');
+        if (!panel) return;
         const status = panel.querySelector('[data-preview-status]');
         const result = panel.querySelector('[data-preview-result]');
         const retry = panel.querySelector('[data-preview-retry]');
         const rows = panel.querySelector('[data-preview-allocations]');
-        const item = form.querySelector('#barang_id');
-        const date = form.querySelector('[name=tanggal_keluar]');
-        const quantity = form.querySelector('#jumlah_keluar');
+        const item = form.querySelector('[name="barang_id"]');
+        const date = form.querySelector('[name="tanggal_keluar"]');
+        const quantity = form.querySelector('[name="jumlah_keluar"]');
+        const correctionImpact = panel.querySelector('[data-preview-correction-impact]');
         let timer;
         let controller;
         let revision = 0;
@@ -17,6 +19,24 @@ export function initFifoPreview() {
             panel.querySelector('[data-preview-quantity]').textContent = data.quantity + ' unit';
             panel.querySelector('[data-preview-unit]').textContent = data.unit_hpp;
             panel.querySelector('[data-preview-total]').textContent = data.total_hpp;
+
+            if (correctionImpact && typeof data.stock_delta !== 'undefined') {
+                correctionImpact.hidden = false;
+                const stockDeltaEl = correctionImpact.querySelector('[data-preview-stock-delta]');
+                const projectedStockEl = correctionImpact.querySelector('[data-preview-projected-stock]');
+                const valueDeltaEl = correctionImpact.querySelector('[data-preview-value-delta]');
+                if (stockDeltaEl) {
+                    const sign = data.stock_delta > 0 ? '+' : '';
+                    stockDeltaEl.textContent = sign + data.stock_delta + ' unit';
+                }
+                if (projectedStockEl) {
+                    projectedStockEl.textContent = data.projected_stock + ' unit';
+                }
+                if (valueDeltaEl) {
+                    valueDeltaEl.textContent = data.value_delta ?? 'Rp0';
+                }
+            }
+
             rows.replaceChildren();
             data.allocations.forEach((allocation) => {
                 const row = document.createElement('tr');
@@ -37,7 +57,7 @@ export function initFifoPreview() {
         async function load(params, currentRevision) {
             controller = new AbortController();
             panel.setAttribute('aria-busy', 'true');
-            status.textContent = 'Menghitung estimasi HPPâ€¦';
+            status.textContent = 'Menghitung estimasi HPP…';
             try {
                 const response = await fetch(form.dataset.fifoPreviewUrl + '?' + params, {
                     headers: { Accept: 'application/json' },
@@ -72,8 +92,13 @@ export function initFifoPreview() {
             retry.hidden = true;
             panel.setAttribute('aria-busy', 'false');
             status.textContent = 'Pilih barang, tanggal, dan jumlah keluar untuk melihat estimasi.';
+            if (!item || !date || !quantity) return;
             const visibleDate = form.querySelector('[data-date-input]');
-            if (!item.value || !date.value || !quantity.validity.valid || !quantity.value || !visibleDate.validity.valid) return;
+            const quantityValid = quantity.tagName === 'INPUT' && quantity.type === 'hidden'
+                ? Number(quantity.value) > 0
+                : (quantity.validity.valid && Boolean(quantity.value));
+            const dateValid = visibleDate ? visibleDate.validity.valid : true;
+            if (!item.value || !date.value || !quantityValid || !dateValid) return;
             const params = new URLSearchParams({
                 barang_id: item.value,
                 tanggal_keluar: date.value,
@@ -82,9 +107,14 @@ export function initFifoPreview() {
             timer = setTimeout(() => load(params, currentRevision), 300);
         }
 
-        [item, quantity, date, form.querySelector('[data-date-input]')].forEach((input) => {
+        [item, quantity, date, form.querySelector('[data-date-input]')].filter(Boolean).forEach((input) => {
             input.addEventListener('input', refresh);
             input.addEventListener('change', refresh);
+        });
+        const parentForm = form.closest('form');
+        parentForm?.addEventListener('submit', () => {
+            clearTimeout(timer);
+            controller?.abort();
         });
         retry.addEventListener('click', refresh);
         window.addEventListener('pageshow', refresh);

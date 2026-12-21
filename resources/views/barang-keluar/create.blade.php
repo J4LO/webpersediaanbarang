@@ -10,6 +10,8 @@
                 <span>{{ __('Kembali') }}</span>
             </a>
 
+            <x-flash-messages />
+
             <form x-data="{ saving: false }" @submit="if (saving) { $event.preventDefault() } else { saving = true }" @pageshow.window="saving = false" method="POST" action="{{ route('barang-keluar.store') }}" enctype="multipart/form-data" class="space-y-5">
                 @csrf
                 @if ($keyedPosting)
@@ -20,4 +22,5 @@
             </form>
         </div>
     </div>
+    <x-evidence-preview-modal />
 </x-app-layout>

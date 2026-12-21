@@ -173,7 +173,7 @@ $sidebarItems = collect([
 
         <label class="mt-4 flex items-center gap-2.5 rounded-xl border border-[#354b40] bg-[#1c3028] px-3 py-2.5 text-[#91a59a]">
             <x-lucide-search class="h-4 w-4 shrink-0" />
-            <input type="text" x-model.debounce.150ms="sidebarSearch" placeholder="{{ __('Search Menu') }}" class="w-full border-0 bg-transparent p-0 text-sm text-[#c5d2ca] placeholder:text-[#91a59a] focus:ring-0" />
+            <input type="text" x-model.debounce.150ms="sidebarSearch" placeholder="{{ __('Cari menu...') }}" class="w-full border-0 bg-transparent p-0 text-sm text-[#c5d2ca] placeholder:text-[#91a59a] focus:ring-0" />
         </label>
 
         <nav class="mt-4 space-y-1.5">

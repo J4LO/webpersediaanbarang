@@ -44,7 +44,7 @@
                         <form method="GET" action="{{ route('laporan.index') }}" class="w-full md:w-auto">
                             <label class="relative block">
                                 <x-lucide-search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                                <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Cari') }}" class="w-full rounded-xl border-slate-300 pl-9 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064] md:w-64" />
+                                <input type="text" name="q" value="{{ $search }}" placeholder="{{ __('Cari ID transaksi, barang, atau supplier...') }}" class="h-11 w-full rounded-xl border-slate-300 pl-9 text-sm shadow-sm focus:border-[#284034] focus:ring-[#508064] md:w-80" />
                             </label>
                         </form>
 

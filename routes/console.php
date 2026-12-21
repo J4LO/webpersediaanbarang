@@ -12,12 +12,14 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('inventory:notify-aging', function (InventoryNotificationService $service): void {
-    app(InventoryStockEpisodes::class)->retryPending();
-    $service->agingBatches();
-})->purpose('Notify users about FIFO batches that have aged beyond the configured threshold.');
+Artisan::command('inventory:notify-aging', function (): int {
+    return Artisan::call('inventory:check-aging-stock', [], $this->getOutput());
+})->purpose('Alias untuk perintah pemeriksaan persediaan lama (inventory:check-aging-stock).');
 
-Schedule::command('inventory:notify-aging')->daily()->withoutOverlapping();
+Schedule::command('inventory:check-aging-stock')
+    ->dailyAt('00:00')
+    ->timezone(config('inventory.timezone', 'Asia/Jakarta'))
+    ->withoutOverlapping();
 
 Artisan::command('inventory:fifo-audit', function (): void {
     $this->line(json_encode(app(FifoHistoryAudit::class)->report(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

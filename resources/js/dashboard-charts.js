@@ -2,12 +2,6 @@ import Chart from 'chart.js/auto';
 
 let dashboardCharts = [];
 
-const parseValues = (rawValues = '') =>
-    rawValues
-        .split(',')
-        .map((value) => Number(value.trim()))
-        .filter((value) => Number.isFinite(value));
-
 const registerChart = (chart) => {
     dashboardCharts.push(chart);
     return chart;
@@ -32,97 +26,99 @@ const parseDashboardData = () => {
     }
 };
 
-const initSparklines = (rootElement) => {
-    const sparklineCanvases = rootElement.querySelectorAll('.dashboard-sparkline');
-
-    sparklineCanvases.forEach((canvas) => {
-        const values = parseValues(canvas.dataset.sparklineValues);
-        if (values.length < 2) {
+const donutCenterPlugin = (totalCount) => ({
+    id: 'donutCenterText',
+    beforeDraw(chart) {
+        const { ctx, chartArea } = chart;
+        if (!chartArea) {
             return;
         }
 
-        const color = canvas.dataset.sparklineColor || '#508064';
+        const centerX = (chartArea.left + chartArea.right) / 2;
+        const centerY = (chartArea.top + chartArea.bottom) / 2;
 
-        registerChart(
-            new Chart(canvas, {
-                type: 'line',
-                data: {
-                    labels: values.map((_, index) => `P${index + 1}`),
-                    datasets: [
-                        {
-                            data: values,
-                            borderColor: color,
-                            borderWidth: 2,
-                            fill: false,
-                            tension: 0.42,
-                            pointRadius: 0,
-                        },
-                    ],
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: false,
-                        },
-                        tooltip: {
-                            enabled: false,
-                        },
-                    },
-                    scales: {
-                        x: {
-                            display: false,
-                        },
-                        y: {
-                            display: false,
-                        },
-                    },
-                    elements: {
-                        line: {
-                            capBezierPoints: true,
-                        },
-                    },
-                },
-            }),
-        );
-    });
-};
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
 
-const initBrandChart = (config = {}) => {
-    const canvas = document.getElementById('dashboard-brand-chart');
+        ctx.font = '700 26px Figtree, ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(Number(totalCount || 0).toLocaleString('id-ID'), centerX, centerY - 8);
+
+        ctx.font = '500 11px Figtree, ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('Jenis Barang', centerX, centerY + 14);
+        ctx.restore();
+    },
+});
+
+const initTrendChart = (config = {}) => {
+    const canvas = document.getElementById('dashboard-trend-chart');
     const labels = Array.isArray(config.labels) ? config.labels : [];
-    const values = Array.isArray(config.values) ? config.values : [];
+    const tooltips = Array.isArray(config.tooltips) ? config.tooltips : [];
+    const incoming = Array.isArray(config.incoming) ? config.incoming : [];
+    const outgoing = Array.isArray(config.outgoing) ? config.outgoing : [];
 
-    if (!canvas || labels.length === 0 || values.length === 0) {
+    if (!canvas || labels.length === 0) {
         return;
     }
 
     registerChart(
         new Chart(canvas, {
-            type: 'bar',
+            type: 'line',
             data: {
                 labels,
                 datasets: [
                     {
-                        label: 'Total Barang Masuk',
-                        data: values,
-                        backgroundColor: '#d8a858',
-                        borderRadius: 6,
-                        borderSkipped: false,
-                        maxBarThickness: 34,
+                        label: 'Barang Masuk',
+                        data: incoming,
+                        borderColor: '#284034',
+                        backgroundColor: 'rgba(40, 64, 52, 0.08)',
+                        borderWidth: 2,
+                        pointRadius: labels.length <= 15 ? 3 : 1.5,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: '#284034',
+                        tension: 0,
+                        fill: true,
+                    },
+                    {
+                        label: 'Barang Keluar',
+                        data: outgoing,
+                        borderColor: '#d8a858',
+                        backgroundColor: 'rgba(216, 168, 88, 0.10)',
+                        borderWidth: 2,
+                        pointRadius: labels.length <= 15 ? 3 : 1.5,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: '#d8a858',
+                        tension: 0,
+                        fill: true,
                     },
                 ],
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
                 plugins: {
                     legend: {
                         display: false,
                     },
                     tooltip: {
-                        backgroundColor: '#284034',
+                        backgroundColor: '#1f3329',
+                        padding: 10,
+                        callbacks: {
+                            title: (items) => {
+                                const idx = items[0]?.dataIndex ?? 0;
+                                return tooltips[idx] || labels[idx] || '';
+                            },
+                            label: (context) => {
+                                const val = Number(context.raw || 0).toLocaleString('id-ID');
+                                return `${context.dataset.label}: ${val} unit`;
+                            },
+                        },
                     },
                 },
                 scales: {
@@ -130,14 +126,21 @@ const initBrandChart = (config = {}) => {
                         grid: {
                             display: false,
                         },
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 8,
+                        },
                     },
                     y: {
                         beginAtZero: true,
                         ticks: {
-                            stepSize: 10,
+                            precision: 0,
+                            maxTicksLimit: 6,
+                            callback: (value) => Number(value).toLocaleString('id-ID'),
                         },
                         grid: {
-                            color: '#e5e7e2',
+                            color: '#eef0ec',
                         },
                     },
                 },
@@ -146,12 +149,16 @@ const initBrandChart = (config = {}) => {
     );
 };
 
-const initCategoryChart = (config = {}) => {
-    const canvas = document.getElementById('dashboard-category-chart');
+const initConditionChart = (config = {}) => {
+    const canvas = document.getElementById('dashboard-condition-chart');
     const labels = Array.isArray(config.labels) ? config.labels : [];
     const values = Array.isArray(config.values) ? config.values : [];
+    const colors = Array.isArray(config.colors) ? config.colors : ['#16A34A', '#EAB308', '#DC2626', '#94A3B8'];
+    const urls = Array.isArray(config.urls) ? config.urls : [];
+    const percents = Array.isArray(config.percents) ? config.percents : [];
+    const total = Number(config.total || 0);
 
-    if (!canvas || labels.length === 0 || values.length === 0) {
+    if (!canvas || labels.length === 0 || total <= 0) {
         return;
     }
 
@@ -163,23 +170,43 @@ const initCategoryChart = (config = {}) => {
                 datasets: [
                     {
                         data: values,
-                        backgroundColor: ['#284034', '#507060', '#74ac90', '#b4d0ac', '#64746e'],
-                        borderWidth: 0,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4,
                     },
                 ],
             },
+            plugins: [donutCenterPlugin(total)],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 cutout: '68%',
+                onHover: (event, elements) => {
+                    const target = event?.native?.target;
+                    if (!target) return;
+                    const idx = elements[0]?.index;
+                    target.style.cursor = idx !== undefined && urls[idx] ? 'pointer' : 'default';
+                },
+                onClick: (_event, elements) => {
+                    const idx = elements[0]?.index;
+                    if (idx !== undefined && urls[idx]) {
+                        window.location.href = urls[idx];
+                    }
+                },
                 plugins: {
                     legend: {
-                        position: 'bottom',
-                        labels: {
-                            usePointStyle: true,
-                            pointStyle: 'circle',
-                            boxWidth: 8,
-                            boxHeight: 8,
+                        display: false,
+                    },
+                    tooltip: {
+                        backgroundColor: '#1f3329',
+                        padding: 10,
+                        callbacks: {
+                            label: (context) => {
+                                const count = Number(context.raw || 0).toLocaleString('id-ID');
+                                const pct = Number(percents[context.dataIndex] ?? 0).toLocaleString('id-ID');
+                                return `${context.label}: ${count} barang (${pct}%)`;
+                            },
                         },
                     },
                 },
@@ -188,12 +215,14 @@ const initCategoryChart = (config = {}) => {
     );
 };
 
-const initOutgoingChart = (config = {}) => {
-    const canvas = document.getElementById('dashboard-outgoing-chart');
+const initAgingChart = (config = {}) => {
+    const canvas = document.getElementById('dashboard-aging-chart');
     const labels = Array.isArray(config.labels) ? config.labels : [];
     const values = Array.isArray(config.values) ? config.values : [];
+    const colors = Array.isArray(config.colors) ? config.colors : ['#284034', '#508064', '#EAB308', '#EA580C'];
+    const batches = Array.isArray(config.batches) ? config.batches : [];
 
-    if (!canvas || labels.length === 0 || values.length === 0) {
+    if (!canvas || labels.length === 0) {
         return;
     }
 
@@ -204,12 +233,12 @@ const initOutgoingChart = (config = {}) => {
                 labels,
                 datasets: [
                     {
-                        label: 'Total Barang Keluar',
+                        label: 'Sisa Stok (unit)',
                         data: values,
-                        backgroundColor: ['#284034', '#508064', '#d8a858', '#587860', '#7ca088', '#284034', '#508064', '#d8a858'],
-                        borderRadius: 999,
+                        backgroundColor: colors,
+                        borderRadius: 6,
                         borderSkipped: false,
-                        barThickness: 8,
+                        barThickness: 20,
                     },
                 ],
             },
@@ -222,19 +251,27 @@ const initOutgoingChart = (config = {}) => {
                         display: false,
                     },
                     tooltip: {
+                        backgroundColor: '#1f3329',
+                        padding: 10,
                         callbacks: {
-                            label: (context) => `${context.raw}`,
+                            label: (context) => {
+                                const qty = Number(context.raw || 0).toLocaleString('id-ID');
+                                const batchCount = Number(batches[context.dataIndex] ?? 0).toLocaleString('id-ID');
+                                return `Stok: ${qty} unit (${batchCount} batch)`;
+                            },
                         },
                     },
                 },
                 scales: {
                     x: {
-                        min: 0,
-                        grid: {
-                            color: '#e5e7e2',
-                        },
+                        beginAtZero: true,
                         ticks: {
                             precision: 0,
+                            maxTicksLimit: 6,
+                            callback: (value) => Number(value).toLocaleString('id-ID'),
+                        },
+                        grid: {
+                            color: '#eef0ec',
                         },
                     },
                     y: {
@@ -261,8 +298,7 @@ export const initDashboardCharts = () => {
     Chart.defaults.color = '#5c665f';
     Chart.defaults.font.family = 'Figtree, ui-sans-serif, system-ui, sans-serif';
 
-    initSparklines(rootElement);
-    initBrandChart(data.brand);
-    initCategoryChart(data.category);
-    initOutgoingChart(data.outgoing);
+    initTrendChart(data.trend);
+    initConditionChart(data.condition);
+    initAgingChart(data.aging);
 };

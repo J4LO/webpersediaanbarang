@@ -2,15 +2,26 @@
     <div class="app-page">
         <div class="app-page-content space-y-5">
             <x-page-header>
-                <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Supplier') }}</h1>
-                <p class="mt-1 text-sm text-slate-500">{{ __('Isi data supplier baru. ID Supplier dibuat otomatis oleh sistem.') }}</p>
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Tambah Supplier Baru') }}</h1>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('Isi data supplier baru. ID Supplier dibuat otomatis oleh sistem dan berstatus Aktif secara default.') }}</p>
+                </div>
             </x-page-header>
+
             <a href="{{ route('suppliers.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#284034] hover:text-[#508064]">
                 <x-lucide-arrow-left class="h-4 w-4" />
                 <span>{{ __('Kembali') }}</span>
             </a>
 
-            <form method="POST" action="{{ route('suppliers.store') }}" class="space-y-5">
+            <x-flash-messages />
+
+            <form
+                method="POST"
+                action="{{ route('suppliers.store') }}"
+                x-data="{ submitting: false }"
+                @submit="if (submitting) { $event.preventDefault() } else { submitting = true }"
+                class="space-y-5"
+            >
                 @csrf
 
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -21,14 +32,23 @@
                                 id="supplier_id_preview"
                                 type="text"
                                 value="{{ $generatedId }}"
-                                class="block w-full rounded-xl border-slate-300 bg-slate-100 text-sm shadow-sm"
+                                class="block w-full rounded-xl border-slate-300 bg-slate-100 text-sm font-semibold text-slate-700 shadow-sm"
                                 readonly
                                 disabled
                             />
+                            <p class="mt-1 text-xs text-slate-500">{{ __('Dibuat otomatis dan unik oleh sistem.') }}</p>
                         </div>
 
                         <div>
-                            <label for="name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Nama Supplier') }}</label>
+                            <label for="status_default_preview" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Status Awal Supplier') }}</label>
+                            <div id="status_default_preview" class="flex h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3">
+                                <x-transaction-status-badge status="Aktif" />
+                                <span class="text-xs text-slate-500">{{ __('Dapat langsung digunakan pada transaksi barang masuk.') }}</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Nama Supplier') }} <span class="text-rose-600">*</span></label>
                             <input
                                 id="name"
                                 type="text"
@@ -38,12 +58,12 @@
                                 required
                             />
                             @error('name')
-                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="contact_name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Nama Kontak') }}</label>
+                            <label for="contact_name" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Nama Kontak') }} <span class="text-rose-600">*</span></label>
                             <input
                                 id="contact_name"
                                 type="text"
@@ -53,12 +73,12 @@
                                 required
                             />
                             @error('contact_name')
-                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Email') }}</label>
+                            <label for="email" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Email') }} <span class="text-rose-600">*</span></label>
                             <input
                                 id="email"
                                 type="email"
@@ -68,12 +88,12 @@
                                 required
                             />
                             @error('email')
-                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="phone" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('No Telfon') }}</label>
+                            <label for="phone" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('No. Telepon') }} <span class="text-rose-600">*</span></label>
                             <input
                                 id="phone"
                                 type="text"
@@ -83,12 +103,12 @@
                                 required
                             />
                             @error('phone')
-                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div class="md:col-span-2">
-                            <label for="address" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Alamat') }}</label>
+                            <label for="address" class="mb-1.5 block text-sm font-semibold text-slate-700">{{ __('Alamat') }} <span class="text-rose-600">*</span></label>
                             <textarea
                                 id="address"
                                 name="address"
@@ -97,7 +117,7 @@
                                 required
                             >{{ old('address') }}</textarea>
                             @error('address')
-                            <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
+                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
                             @enderror
                         </div>
                     </div>
@@ -107,9 +127,13 @@
                     <a href="{{ route('suppliers.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
                         {{ __('Batal') }}
                     </a>
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329]">
+                    <button
+                        type="submit"
+                        :disabled="submitting"
+                        class="inline-flex items-center gap-2 rounded-xl bg-[#284034] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f3329] disabled:opacity-60"
+                    >
                         <x-lucide-save class="h-4 w-4" />
-                        <span>{{ __('Simpan Supplier') }}</span>
+                        <span x-text="submitting ? '{{ __('Menyimpan...') }}' : '{{ __('Simpan Supplier') }}'">{{ __('Simpan Supplier') }}</span>
                     </button>
                 </div>
             </form>

@@ -151,17 +151,19 @@ test('stock alerts and aging use actual remaining batches without duplicates', f
     expect($this->user->notifications()->where('data->type', 'aging_stock')->count())->toBe(0);
 });
 
-test('transaction notification occurs on commit but not failed allocation', function () {
+test('routine incoming and outgoing transactions do not create inbox notifications and failed allocations emit nothing', function () {
     $role = Role::create(['name' => 'Transaction Auditor', 'permissions' => array_map(
         fn ($actions) => array_fill_keys(array_keys($actions), true), Role::emptyPermissions()
     )]);
     $this->user->update(['role_id' => $role->id, 'status' => 'active']);
     $entry = $this->service->issue($this->payload);
-    expect($this->user->notifications()->where('data->type', 'stock_out')->count())->toBe(1);
+    expect($this->user->notifications()->whereIn('data->type', ['stock_in', 'stock_out'])->count())->toBe(0);
     expect(fn () => $this->service->issue(array_merge($this->payload, ['jumlah_keluar' => 50])))->toThrow(ValidationException::class);
-    expect($this->user->notifications()->where('data->type', 'stock_out')->count())->toBe(1);
+    expect($this->user->notifications()->count())->toBe(0);
     app(InventoryNotificationService::class)->transaction('stock_out', $entry);
-    expect($this->user->notifications()->where('data->type', 'stock_out')->count())->toBe(1);
+    expect($this->user->notifications()->where('data->type', 'stock_out')->count())->toBe(0);
+    $this->service->cancelOutgoing($entry, 'Pembatalan uji notifikasi commit', $this->user->id);
+    expect($this->user->notifications()->where('data->type', 'transaction_cancelled')->count())->toBe(1);
 });
 
 test('HTTP inventory views use FIFO totals and posted updates are rejected', function () {
@@ -175,9 +177,12 @@ test('HTTP inventory views use FIFO totals and posted updates are rejected', fun
     $this->get(route('barang-keluar.index'))->assertOk()->assertSee('Alokasi FIFO')->assertSee('1.960.000');
     $this->get(route('persediaan.index'))->assertOk()->assertSee('3.840.000');
     $this->get(route('laporan.stock.index'))->assertOk()->assertSee('3.840.000');
-    $this->get(route('dashboard'))->assertOk()->assertSee('Metode FIFO Aktif');
-    $this->patch(route('barang-keluar.update', $entry), $this->payload)->assertSessionHasErrors('barang_id');
-    $this->delete(route('barang-keluar.destroy', $entry))->assertRedirect(route('barang-keluar.index'));
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Total Persediaan')
+        ->assertDontSee('Metode FIFO Aktif');
+    $this->patch(route('barang-keluar.update', $entry), $this->payload)->assertSessionHasErrors('edit_reason');
+    $this->delete(route('barang-keluar.destroy', $entry), ['cancel_reason' => 'Pembatalan uji FIFO'])->assertRedirect();
     expect($entry->fresh()->reversed_at)->not->toBeNull();
 });
 
@@ -280,21 +285,25 @@ test('outgoing table separates item identity and confirms stock restoration', fu
     $entry = $this->service->issue($this->payload);
     $response = $this->actingAs($this->user)->get(route('barang-keluar.index'));
     $response->assertOk()->assertSee('ID Barang')->assertSee('Nama Barang')
+        ->assertSee('Status')->assertSee('Aktif')
         ->assertSee('11-12-2026')->assertSee('01-12-2026')
         ->assertSee('Rp1.960.000')->assertDontSee('Rp1.960.000,00')->assertSee('Rp108.888,89')
-        ->assertSee('mengembalikan 18 unit ke batch penerimaan asal')
-        ->assertSee('Riwayat transaksi serta alokasi FIFO tetap disimpan.')
+        ->assertSee('mengembalikan stok sebesar +18')
+        ->assertSee('Histori transaksi, riwayat alokasi FIFO, serta audit trail tetap tersimpan')
         ->assertSee('title="Batalkan Transaksi"', false)->assertSee('Detail Transaksi');
     preg_match('/<table[^>]*>(.*?)<\/table>/s', $response->getContent(), $table);
     preg_match_all('/<th\b[^>]*>(.*?)<\/th>/s', $table[1], $headers);
-    expect(count($headers[1]))->toBe(10);
-    expect(trim(strip_tags($headers[1][3])))->toBe('ID Barang');
-    expect(trim(strip_tags($headers[1][4])))->toBe('Nama Barang');
+    expect(count($headers[1]))->toBe(11);
+    expect(trim(strip_tags($headers[1][2])))->toBe('ID Barang');
+    expect(trim(strip_tags($headers[1][3])))->toBe('Nama Barang');
+    expect(trim(strip_tags($headers[1][4])))->toBe('Pengguna');
+    expect(trim(strip_tags($headers[1][9])))->toBe('Status');
     preg_match('/<tbody[^>]*>.*?<tr[^>]*>(.*?)<\/tr>/s', $table[1], $row);
     preg_match_all('/<td\b[^>]*>(.*?)<\/td>/s', $row[1], $cells);
-    expect(trim(strip_tags($cells[1][3])))->toBe('BRG-001');
-    expect(trim(strip_tags($cells[1][4])))->toBe(Barang::findOrFail('BRG-001')->name);
-    $this->delete(route('barang-keluar.destroy', $entry))->assertRedirect();
+    expect(trim(strip_tags($cells[1][2])))->toBe('BRG-001');
+    expect(trim(strip_tags($cells[1][3])))->toBe(Barang::findOrFail('BRG-001')->name);
+    expect(trim(strip_tags($cells[1][4])))->toBe($this->user->name);
+    $this->delete(route('barang-keluar.destroy', $entry), ['cancel_reason' => 'Pembatalan uji pemulihan stok'])->assertRedirect();
     expect($entry->fresh()->reversed_at)->not->toBeNull();
     expect(BarangMasuk::where('barang_id', 'BRG-001')->sum('remaining_quantity'))->toBe(45);
 });
@@ -336,9 +345,10 @@ test('incoming UI shows separate identity columns, names and batch stock without
     });
     preg_match('/<table[^>]*>(.*?)<\/table>/s', $response->getContent(), $table);
     preg_match_all('/<th\b[^>]*>(.*?)<\/th>/s', $table[1], $headers);
-    expect(count($headers[1]))->toBe(10);
+    expect(count($headers[1]))->toBe(11);
     expect(trim(strip_tags($headers[1][2])))->toBe('ID Barang');
     expect(trim(strip_tags($headers[1][3])))->toBe('Nama Barang');
+    expect(trim(strip_tags($headers[1][9])))->toBe('Status');
     expect(BarangMasuk::orderBy('id')->get()->map(fn ($batch) => $batch->getRawOriginal())->all())->toBe($before);
     foreach ([$batches[0]->displayCode(), Barang::findOrFail('BRG-001')->name, $this->user->name, Supplier::findOrFail('SUP-001')->name] as $search) {
         $this->get(route('barang-masuk.index', ['q' => $search]))->assertOk()->assertSee($batches[0]->displayCode());
@@ -350,14 +360,14 @@ test('incoming cancellation protects used batches even after outgoing reversal',
     $this->user->update(['role_id' => $role->id, 'status' => 'active']);
     $issue = $this->service->issue($this->payload);
     $batch = BarangMasuk::orderBy('id')->firstOrFail();
-    $this->actingAs($this->user)->deleteJson(route('barang-masuk.destroy', $batch))->assertUnprocessable()->assertJsonValidationErrors('barang_id');
+    $this->actingAs($this->user)->deleteJson(route('barang-masuk.destroy', $batch), ['cancel_reason' => 'Uji proteksi batch'])->assertUnprocessable()->assertJsonValidationErrors('cancel_reason');
     expect($batch->fresh()->remaining_quantity)->toBe(0)->and($issue->alokasis()->count())->toBe(2);
     $this->service->reverse($issue, $this->user->id);
-    $this->get(route('barang-masuk.index'))->assertOk()->assertSee('Batch yang pernah digunakan tidak dapat dibatalkan.')
+    $this->get(route('barang-masuk.index'))->assertOk()->assertSee('Batch barang masuk sudah pernah digunakan dalam transaksi barang keluar dan tidak dapat dibatalkan.')
         ->assertViewHas('entries', fn ($entries) => (int) $entries->firstWhere('id', $batch->id)->used_quantity === 0
             && $entries->firstWhere('id', $batch->id)->remaining_quantity === 10
             && $entries->firstWhere('id', $batch->id)->alokasis_exists);
-    $this->deleteJson(route('barang-masuk.destroy', $batch))->assertUnprocessable();
+    $this->deleteJson(route('barang-masuk.destroy', $batch), ['cancel_reason' => 'Uji proteksi setelah reversal'])->assertUnprocessable();
     expect($batch->fresh()->reversed_at)->toBeNull();
 });
 
@@ -365,8 +375,8 @@ test('unused incoming cancellation retains history and reports zero used stock',
     $role = Role::create(['name' => 'Receipt Operator', 'permissions' => Role::fullPermissions()]);
     $this->user->update(['role_id' => $role->id, 'status' => 'active']);
     $batch = BarangMasuk::firstOrFail();
-    $this->actingAs($this->user)->get(route('barang-masuk.index'))->assertOk()->assertSee('mengurangi stok tersedia sebesar 10 unit');
-    $this->delete(route('barang-masuk.destroy', $batch))->assertRedirect();
+    $this->actingAs($this->user)->get(route('barang-masuk.index'))->assertOk()->assertSee('mengurangi stok tersedia sebesar 10');
+    $this->delete(route('barang-masuk.destroy', $batch), ['cancel_reason' => 'Uji pembatalan batch belum dipakai'])->assertRedirect();
     expect($batch->fresh()->reversed_at)->not->toBeNull();
     expect(BarangMasuk::count())->toBe(3);
     $this->get(route('barang-masuk.index'))->assertOk()->assertSee('Dibatalkan')
@@ -417,12 +427,12 @@ test('inventory tables share compact layout and matching column alignment', func
     Barang::findOrFail('BRG-001')->update(['name' => 'Timbangan Digital Laboratorium']);
     $this->service->issue($this->payload);
     $this->actingAs($this->user);
-    foreach (['masuk' => [0, 6, 9], 'keluar' => [0, 5, 9]] as $kind => $centerColumns) {
+    foreach (['masuk' => [0, 6, 9, 10], 'keluar' => [0, 5, 9, 10]] as $kind => $centerColumns) {
         $response = $this->get(route('barang-'.$kind.'.index'));
         $response->assertOk()->assertSee('app-table inventory-table', false)->assertSee('01-12-2026');
         preg_match('/<table[^>]*>(.*?)<\/table>/s', $response->getContent(), $table);
         preg_match_all('/<th\b([^>]*)>(.*?)<\/th>/s', $table[1], $headers);
-        expect(count($headers[1]))->toBe(10);
+        expect(count($headers[1]))->toBe(11);
         foreach ($headers[1] as $index => $attributes) {
             expect($attributes)->toContain('whitespace-nowrap');
             if (in_array($index, $centerColumns, true)) {
@@ -469,7 +479,8 @@ test('report tables retain transaction data without rendering summaries', functi
         expect($response->getContent())->toMatch('/<\/table>\s*<\/div>\s*<div class="border-t border-slate-200 bg-white px-4 py-3">/');
         preg_match('/<table[^>]*>(.*?)<\/table>/s', $response->getContent(), $table);
         preg_match_all('/<th\b[^>]*>(.*?)<\/th>/s', $table[1], $headers);
-        expect(count($headers[1]))->toBe(9);
+        expect(count($headers[1]))->toBe(10);
+        expect(trim(strip_tags($headers[1][9])))->toBe('Status');
     }
     $this->get(route('laporan.barang-masuk.index'))->assertSee('Total Harga')
         ->assertSee(Supplier::findOrFail('SUP-001')->name)
@@ -509,21 +520,25 @@ test('report PDF exports match rows and keep table cells within the page', funct
     $response = $this->actingAs($this->user)->get(route('laporan.barang-'.$kind.'.export'));
     $response->assertOk()->assertHeader('content-type', 'application/pdf');
     expect($response->getContent())->toStartWith('%PDF');
-    expect(count($captured['headers']))->toBe(8);
+    expect(count($captured['headers']))->toBe(9);
+    expect($captured['headers'][8])->toBe('Status');
     foreach ($captured['rows'] as $row) {
-        expect(count($row))->toBe(8);
+        expect(count($row))->toBe(9);
         expect($row[0])->toMatch('/^'.($kind === 'masuk' ? 'BM' : 'BK').'-[0-9]{6,}$/');
         expect(implode(' ', $row))->toContain('Timbangan Digital Laboratorium')->toContain('Petugas Gudang Utama');
     }
     if ($kind === 'keluar') {
         $cancelledRow = collect($captured['rows'])->first(fn ($row) => $row[0] === $issue->displayCode());
-        expect($cancelledRow[5])->toBe('11-12-2026 (Dibatalkan)');
+        expect($cancelledRow[5])->toBe('11-12-2026');
+        expect($cancelledRow[8])->toBe('Dibatalkan');
         expect($cancelledRow[6])->toBe('Rp108.888,89')->and($cancelledRow[7])->toBe('Rp1.960.000');
         expect($captured['summary']['active_count'])->toBe(1);
         expect((float) $captured['summary']['active_total'])->toBe(200000.0);
     } else {
-        expect($captured['headers'])->toBe(['ID Barang Masuk', 'ID Barang', 'Nama Barang', 'Pengguna', 'Supplier', 'Jumlah Barang', 'Tanggal Masuk', 'Total Harga']);
+        expect($captured['headers'])->toBe(['ID Barang Masuk', 'ID Barang', 'Nama Barang', 'Pengguna', 'Supplier', 'Jumlah Barang', 'Tanggal Masuk', 'Total Harga', 'Status']);
         expect($captured['rows'][0][4])->toBe(Supplier::findOrFail('SUP-001')->name);
+        expect($captured['rows'][0][6])->toBe('10-12-2026');
+        expect($captured['rows'][0][8])->toBe('Aktif');
     }
     $pdfText = implode(' ', $renderedText);
     expect($pdfText)->not->toContain('Transaksi aktif:')->not->toContain('Total Harga Aktif')->not->toContain('Total HPP Aktif');

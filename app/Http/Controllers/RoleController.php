@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ExportsPdf;
 use App\Models\Role;
+use App\Support\FilterFlashGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -17,6 +19,7 @@ class RoleController extends Controller
 
     public function index(Request $request): View
     {
+        FilterFlashGuard::isolate($request, ['q']);
         $search = trim((string) $request->query('q', ''));
 
         $roles = $this->roleQuery($search)
@@ -27,6 +30,7 @@ class RoleController extends Controller
         return view('roles.index', [
             'roles' => $roles,
             'search' => $search,
+            'managingRoleIds' => $this->managingRoleIds(),
         ]);
     }
 
@@ -48,7 +52,7 @@ class RoleController extends Controller
 
         return redirect()
             ->route('roles.index')
-            ->with('status', __('Peran berhasil ditambahkan.'));
+            ->with('success', __('Peran berhasil ditambahkan.'));
     }
 
     public function edit(Role $role): View
@@ -69,22 +73,50 @@ class RoleController extends Controller
 
         return redirect()
             ->route('roles.index')
-            ->with('status', __('Peran berhasil diperbarui.'));
+            ->with('success', __('Peran berhasil diperbarui.'));
     }
 
     public function destroy(Role $role): RedirectResponse
     {
-        if ($role->users()->exists()) {
+        $blockedMessage = null;
+
+        DB::transaction(function () use ($role, &$blockedMessage): void {
+            $lockedRole = Role::query()->whereKey($role->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedRole->users()->exists()) {
+                $blockedMessage = __('Peran tidak bisa dihapus karena masih digunakan oleh pengguna.');
+
+                return;
+            }
+
+            $managingIds = $this->managingRoleIds();
+            if (count($managingIds) <= 1 && in_array($lockedRole->id, $managingIds, true)) {
+                $blockedMessage = __('Peran terakhir yang memiliki akses manajemen peran tidak dapat dihapus.');
+
+                return;
+            }
+
+            $lockedRole->delete();
+        }, 3);
+
+        if ($blockedMessage !== null) {
             return redirect()
                 ->route('roles.index')
-                ->with('status', __('Peran tidak bisa dihapus karena masih digunakan oleh pengguna.'));
+                ->with('warning', $blockedMessage);
         }
-
-        $role->delete();
 
         return redirect()
             ->route('roles.index')
-            ->with('status', __('Peran berhasil dihapus.'));
+            ->with('success', __('Peran berhasil dihapus.'));
+    }
+
+    private function managingRoleIds(): array
+    {
+        return Role::query()
+            ->get(['id', 'permissions'])
+            ->filter(fn (Role $candidate): bool => $candidate->hasPermission('peran', 'update') || $candidate->hasPermission('peran', 'delete'))
+            ->pluck('id')
+            ->all();
     }
 
     public function export(Request $request): Response

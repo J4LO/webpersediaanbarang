@@ -26,6 +26,7 @@
                                 <th scope="col" class="whitespace-nowrap w-px text-center">{{ __('Jumlah Barang') }}</th>
                                 <th scope="col" class="whitespace-nowrap w-px text-left">{{ __('Tanggal Masuk') }}</th>
                                 <th scope="col" class="whitespace-nowrap w-px text-right">{{ __('Total Harga') }}</th>
+                                <th scope="col" class="whitespace-nowrap w-px text-center">{{ __('Status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -38,12 +39,15 @@
                                     <td class="break-words text-left text-slate-600">{{ $entry->pengguna?->name ?? '-' }}</td>
                                     <td class="break-words text-left text-slate-600">{{ $entry->supplier?->name ?? $entry->supplier_name ?? '-' }}</td>
                                     <td class="whitespace-nowrap text-center tabular-nums text-slate-600">{{ number_format((int) $entry->jumlah_barang, 0, ',', '.') }}</td>
-                                    <td class="whitespace-nowrap text-left text-slate-600">{{ \App\Support\InventoryDisplay::date($entry->tanggal_masuk) }} @if($entry->reversed_at)<span class="text-rose-600">(Dibatalkan)</span>@endif</td>
+                                    <td class="whitespace-nowrap text-left text-slate-600">{{ \App\Support\InventoryDisplay::date($entry->tanggal_masuk) }}</td>
                                     <td class="whitespace-nowrap text-right tabular-nums font-semibold text-slate-900">{{ \App\Support\InventoryDisplay::rupiah($entry->total_harga) }}</td>
+                                    <td class="whitespace-nowrap text-center">
+                                        <x-transaction-status-badge :status="$entry->statusLabel()" />
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-6 py-12 text-center text-slate-500">
+                                    <td colspan="10" class="px-6 py-12 text-center text-slate-500">
                                         {{ __('Data laporan barang masuk belum tersedia.') }}
                                     </td>
                                 </tr>

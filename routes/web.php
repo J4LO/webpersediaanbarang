@@ -23,6 +23,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->middleware('permission:pengaturan,read')
@@ -30,6 +31,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])
         ->middleware('permission:pengaturan,update')
         ->name('profile.update');
+    Route::patch('/profile/inventory-notifications', [ProfileController::class, 'updateInventoryNotifications'])
+        ->middleware('permission:pengaturan,update')
+        ->name('profile.inventory-notifications.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])
         ->middleware('permission:pengaturan,delete')
         ->name('profile.destroy');
@@ -98,9 +102,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/{barangMasuk}/edit', [BarangMasukController::class, 'edit'])
             ->middleware('permission:barang_masuk,update')
             ->name('edit');
+        Route::get('/{barangMasuk}/bukti', [BarangMasukController::class, 'showEvidence'])
+            ->name('bukti');
         Route::match(['put', 'patch'], '/{barangMasuk}', [BarangMasukController::class, 'update'])
             ->middleware('permission:barang_masuk,update')
             ->name('update');
+        Route::patch('/{barangMasuk}/note', [BarangMasukController::class, 'updateNote'])
+            ->middleware('permission:barang_masuk,update')
+            ->name('note');
         Route::delete('/{barangMasuk}', [BarangMasukController::class, 'destroy'])
             ->middleware('permission:barang_masuk,delete')
             ->name('destroy');
@@ -110,6 +119,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/preview', [BarangKeluarController::class, 'preview'])
             ->middleware('permission:barang_keluar,create')
             ->name('preview');
+        Route::get('/{barangKeluar}/preview', [BarangKeluarController::class, 'previewCorrection'])
+            ->middleware('permission:barang_keluar,update')
+            ->name('preview-correction');
+        Route::get('/{barangKeluar}/bukti', [BarangKeluarController::class, 'showEvidence'])
+            ->name('bukti');
         Route::get('/', [BarangKeluarController::class, 'index'])
             ->middleware('permission:barang_keluar,read')
             ->name('index');
@@ -148,6 +162,12 @@ Route::middleware('auth')->group(function () {
     Route::match(['put', 'patch'], '/suppliers/{supplierId}', [SupplierController::class, 'update'])
         ->middleware('permission:data_supplier,update')
         ->name('suppliers.update');
+    Route::patch('/suppliers/{supplierId}/deactivate', [SupplierController::class, 'deactivate'])
+        ->middleware('permission:data_supplier,update')
+        ->name('suppliers.deactivate');
+    Route::patch('/suppliers/{supplierId}/activate', [SupplierController::class, 'activate'])
+        ->middleware('permission:data_supplier,update')
+        ->name('suppliers.activate');
     Route::delete('/suppliers/{supplierId}', [SupplierController::class, 'destroy'])
         ->middleware('permission:data_supplier,delete')
         ->name('suppliers.destroy');
@@ -172,6 +192,12 @@ Route::middleware('auth')->group(function () {
     Route::match(['put', 'patch'], '/barang/{barangId}', [BarangController::class, 'update'])
         ->middleware('permission:data_barang,update')
         ->name('barang.update');
+    Route::patch('/barang/{barangId}/deactivate', [BarangController::class, 'deactivate'])
+        ->middleware('permission:data_barang,update')
+        ->name('barang.deactivate');
+    Route::patch('/barang/{barangId}/activate', [BarangController::class, 'activate'])
+        ->middleware('permission:data_barang,update')
+        ->name('barang.activate');
     Route::delete('/barang/{barangId}', [BarangController::class, 'destroy'])
         ->middleware('permission:data_barang,delete')
         ->name('barang.destroy');
@@ -184,6 +210,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/persediaan/export', [PersediaanController::class, 'export'])
         ->middleware('permission:data_persediaan,read')
         ->name('persediaan.export');
+    Route::get('/persediaan/{itemId}/detail', [PersediaanController::class, 'show'])
+        ->middleware('permission:data_persediaan,read')
+        ->name('persediaan.show');
     Route::prefix('laporan')->name('laporan.')->middleware('permission:laporan,read')->group(function () {
         Route::get('/', [LaporanController::class, 'index'])->name('index');
         Route::get('/export', [LaporanController::class, 'export'])->name('export');

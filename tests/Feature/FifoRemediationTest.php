@@ -36,7 +36,7 @@ test('posting replays the original result after reversal and cutoff with one eff
     $this->post('/barang-masuk', array_replace($in, ['tanggal_masuk' => '2024-02-29']))->assertHeader('X-Transaction-Code', 'BM-000001');
     $this->postJson('/barang-masuk', array_replace($in, ['hpp' => '1.26']))->assertConflict();
     $this->post('/barang-keluar', $this->issue)->assertHeader('X-Transaction-Code', 'BK-000001');
-    $this->delete('/barang-keluar/1')->assertRedirect();
+    $this->delete('/barang-keluar/1', ['cancel_reason' => 'Pembatalan uji idempotency'])->assertRedirect();
     $this->post('/barang-keluar', $this->issue)->assertHeader('X-Transaction-Code', 'BK-000001');
     $this->post('/barang-masuk', $in)->assertHeader('X-Transaction-Code', 'BM-000001');
     $this->postJson('/barang-keluar', array_replace($this->issue, ['jumlah_keluar' => 2]))->assertConflict();
@@ -77,7 +77,7 @@ test('business dates order batches across year boundaries and strictly preserve 
     expect($entry->alokasis()->sole()->barang_masuk_id)->toBe(2)
         ->and(DB::table('barang_masuks')->where('id', 2)->value('tanggal_masuk'))->toBe('2024-02-29')
         ->and(InventoryDate::parse('29-02-2024', 'date')->format('Y-m-d'))->toBe('2024-02-29');
-    $this->delete('/barang-keluar/'.$entry->id)->assertRedirect();
+    $this->delete('/barang-keluar/'.$entry->id, ['cancel_reason' => 'Pembatalan uji batas tanggal'])->assertRedirect();
     foreach (['31-12-2024', '2024-12-31'] as $before) {
         $this->postJson('/barang-keluar', array_replace($this->issue, ['tanggal_keluar' => $before, 'idempotency_key' => (string) Str::uuid()]))->assertJsonValidationErrors('barang_id');
         $this->postJson('/barang-masuk', array_replace($this->receipt, ['tanggal_masuk' => $before, 'idempotency_key' => (string) Str::uuid()]))->assertJsonValidationErrors('barang_id');
@@ -94,14 +94,14 @@ test('dashboard badge reflects either unresolved marker and recovers', function 
     $this->post('/barang-keluar', $this->issue)->assertRedirect();
     $entry = BarangKeluar::sole();
     $processed = $entry->fifo_processed_at;
-    $this->get('/dashboard')->assertSee('Metode FIFO Aktif');
+    $this->get('/dashboard')->assertSee('Nilai Persediaan')->assertDontSee('FIFO Menunggu Rekonsiliasi');
     $entry->update(['fifo_processed_at' => null]);
-    $this->get('/dashboard')->assertSee('FIFO Menunggu Rekonsiliasi')->assertDontSee('Metode FIFO Aktif');
+    $this->get('/dashboard')->assertSee('FIFO Menunggu Rekonsiliasi')->assertSee('Belum direkonsiliasi');
     $entry->update(['fifo_processed_at' => $processed]);
     BarangMasuk::sole()->update(['remaining_quantity' => null]);
     $this->get('/dashboard')->assertSee('FIFO Menunggu Rekonsiliasi');
     BarangMasuk::sole()->update(['remaining_quantity' => 3]);
-    $this->get('/dashboard')->assertSee('Metode FIFO Aktif');
+    $this->get('/dashboard')->assertDontSee('FIFO Menunggu Rekonsiliasi')->assertDontSee('Belum direkonsiliasi');
 });
 
 test('stock episodes track low empty restock and reversal exactly once per eligible recipient', function () {
@@ -116,7 +116,7 @@ test('stock episodes track low empty restock and reversal exactly once per eligi
         $alerts->checkStock($item);
     }
     $last = BarangKeluar::latest('id')->firstOrFail();
-    $this->delete('/barang-keluar/'.$last->id)->assertRedirect();
+    $this->delete('/barang-keluar/'.$last->id, ['cancel_reason' => 'Pembatalan uji episode stok'])->assertRedirect();
     $this->post('/barang-keluar', array_replace($this->issue, ['jumlah_keluar' => 2, 'idempotency_key' => (string) Str::uuid()]))->assertRedirect();
     $alerts->checkStock($item);
     expect(DB::table('inventory_stock_episodes')->orderBy('id')->pluck('alert_type')->all())->toBe(['low_stock', 'out_of_stock', 'low_stock', 'out_of_stock'])

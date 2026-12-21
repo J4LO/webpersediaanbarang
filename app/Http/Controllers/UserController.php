@@ -3,11 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ExportsPdf;
+use App\Models\Barang;
+use App\Models\BarangKeluar;
+use App\Models\BarangMasuk;
+use App\Models\InventoryAuditTrail;
 use App\Models\Role;
+use App\Models\Supplier;
 use App\Models\User;
+use App\Support\FilterFlashGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -17,6 +25,7 @@ class UserController extends Controller
 
     public function index(Request $request): View
     {
+        FilterFlashGuard::isolate($request, ['q']);
         $search = trim((string) $request->query('q', ''));
 
         $users = $this->userQuery($search)
@@ -24,9 +33,13 @@ class UserController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $pageUserIds = $users->getCollection()->pluck('id')->all();
+
         return view('users.index', [
             'users' => $users,
             'search' => $search,
+            'usersWithHistory' => $this->usersWithDependencyMap($pageUserIds),
+            'activeAdminIds' => $this->activeAdminUserIds(),
         ]);
     }
 
@@ -52,7 +65,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('status', __('Pengguna berhasil ditambahkan.'));
+            ->with('success', __('Pengguna berhasil ditambahkan.'));
     }
 
     public function edit(User $user): View
@@ -87,22 +100,47 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('status', __('Pengguna berhasil diperbarui.'));
+            ->with('success', __('Pengguna berhasil diperbarui.'));
     }
 
     public function destroy(User $user): RedirectResponse
     {
-        if ((int) auth()->id() === (int) $user->id) {
+        $blockedMessage = null;
+
+        DB::transaction(function () use ($user, &$blockedMessage): void {
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if ((int) auth()->id() === (int) $lockedUser->id) {
+                $blockedMessage = __('Akun login saat ini tidak bisa dihapus.');
+
+                return;
+            }
+
+            $activeAdmins = $this->activeAdminUserIds();
+            if (count($activeAdmins) <= 1 && in_array($lockedUser->id, $activeAdmins, true)) {
+                $blockedMessage = __('Pengguna terakhir yang memiliki hak administrasi peran tidak dapat dihapus.');
+
+                return;
+            }
+
+            if ($this->usersWithDependencyMap([$lockedUser->id]) !== []) {
+                $blockedMessage = __('Pengguna tidak dapat dihapus karena masih memiliki riwayat transaksi atau audit sistem.');
+
+                return;
+            }
+
+            $lockedUser->delete();
+        }, 3);
+
+        if ($blockedMessage !== null) {
             return redirect()
                 ->route('users.index')
-                ->with('status', __('Akun login saat ini tidak bisa dihapus.'));
+                ->with('warning', $blockedMessage);
         }
-
-        $user->delete();
 
         return redirect()
             ->route('users.index')
-            ->with('status', __('Pengguna berhasil dihapus.'));
+            ->with('success', __('Pengguna berhasil dihapus.'));
     }
 
     public function export(Request $request): Response
@@ -149,5 +187,58 @@ class UserController extends Controller
                         });
                 });
             });
+    }
+
+    private function activeAdminUserIds(): array
+    {
+        return User::query()
+            ->with('role')
+            ->where('status', 'active')
+            ->get(['id', 'role_id', 'status'])
+            ->filter(fn (User $candidate): bool => ($candidate->role?->hasPermission('peran', 'update') ?? false)
+                || ($candidate->role?->hasPermission('peran', 'delete') ?? false))
+            ->pluck('id')
+            ->all();
+    }
+
+    private function usersWithDependencyMap(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $used = [];
+        $collect = function (iterable $ids) use (&$used): void {
+            foreach ($ids as $id) {
+                if ($id !== null) {
+                    $used[(int) $id] = true;
+                }
+            }
+        };
+
+        $collect(BarangMasuk::query()->whereIn('pengguna_id', $userIds)->distinct()->pluck('pengguna_id'));
+        $collect(BarangMasuk::query()->whereIn('edited_by', $userIds)->distinct()->pluck('edited_by'));
+        $collect(BarangMasuk::query()->whereIn('reversed_by', $userIds)->distinct()->pluck('reversed_by'));
+
+        $collect(BarangKeluar::query()->whereIn('pengguna_id', $userIds)->distinct()->pluck('pengguna_id'));
+        $collect(BarangKeluar::query()->whereIn('edited_by', $userIds)->distinct()->pluck('edited_by'));
+        $collect(BarangKeluar::query()->whereIn('reversed_by', $userIds)->distinct()->pluck('reversed_by'));
+
+        if (Schema::hasTable('inventory_audit_trails')) {
+            $collect(InventoryAuditTrail::query()->whereIn('user_id', $userIds)->distinct()->pluck('user_id'));
+        }
+        if (Schema::hasTable('inventory_posting_requests')) {
+            $collect(DB::table('inventory_posting_requests')->whereIn('actor_id', $userIds)->distinct()->pluck('actor_id'));
+        }
+        if (Schema::hasColumn('barangs', 'deactivated_by')) {
+            $collect(Barang::query()->whereIn('deactivated_by', $userIds)->distinct()->pluck('deactivated_by'));
+            $collect(Barang::query()->whereIn('reactivated_by', $userIds)->distinct()->pluck('reactivated_by'));
+        }
+        if (Schema::hasColumn('suppliers', 'deactivated_by')) {
+            $collect(Supplier::query()->whereIn('deactivated_by', $userIds)->distinct()->pluck('deactivated_by'));
+            $collect(Supplier::query()->whereIn('reactivated_by', $userIds)->distinct()->pluck('reactivated_by'));
+        }
+
+        return $used;
     }
 }

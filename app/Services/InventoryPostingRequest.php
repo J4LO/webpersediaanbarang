@@ -33,19 +33,23 @@ final class InventoryPostingRequest
         if (! is_string($key) || ! Str::isUuid($key)) {
             throw ValidationException::withMessages(['idempotency_key' => 'Kunci transaksi tidak valid. Muat ulang formulir.']);
         }
-        $receipt = $operation === 'receive';
+        $isIncoming = in_array($operation, ['receive', 'edit_in'], true);
+        $isEdit = in_array($operation, ['edit_in', 'correct_out'], true);
         $identity = ['actor_id' => $payload['pengguna_id'], 'operation' => $operation, 'request_key' => strtolower($key)];
         $fields = [
+            $isEdit ? ($payload['target_id'] ?? null) : null,
             $payload['barang_id'],
-            $payload[$receipt ? 'tanggal_masuk' : 'tanggal_keluar'],
-            (int) $payload[$receipt ? 'jumlah_barang' : 'jumlah_keluar'],
-            $receipt ? $payload['supplier_id'] : null,
-            $receipt ? InventoryMoney::cents((string) $payload['hpp']) : null,
-            $payload['attachment_digest'] ?? $payload[$receipt ? 'bukti_masuk_path' : 'bukti_keluar_path'] ?? null,
+            $payload[$isIncoming ? 'tanggal_masuk' : 'tanggal_keluar'],
+            (int) $payload[$isIncoming ? 'jumlah_barang' : 'jumlah_keluar'],
+            $isIncoming ? $payload['supplier_id'] : ($payload['recipient_name'] ?? null),
+            $isIncoming ? InventoryMoney::cents((string) $payload['hpp']) : null,
+            $isEdit ? ($payload['edit_reason'] ?? null) : null,
+            $payload['keterangan'] ?? null,
+            $payload['attachment_digest'] ?? $payload[$isIncoming ? 'bukti_masuk_path' : 'bukti_keluar_path'] ?? null,
         ];
         $fingerprint = hash('sha256', json_encode($fields, JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($post, $identity, $fingerprint, $receipt) {
+        return DB::transaction(function () use ($post, $identity, $fingerprint, $isIncoming) {
             // A competing INSERT waits for the original transaction to commit or roll back.
             DB::table('inventory_posting_requests')->upsert([$identity + ['fingerprint' => $fingerprint]], array_keys($identity), ['request_key']);
             $claim = DB::table('inventory_posting_requests')->where($identity);
@@ -53,9 +57,9 @@ final class InventoryPostingRequest
             if ($record->fingerprint !== $fingerprint) {
                 throw new ConflictHttpException('Kunci transaksi sudah digunakan dengan data berbeda. Buka formulir baru untuk transaksi lain.');
             }
-            $column = $receipt ? 'receipt_id' : 'issue_id';
+            $column = $isIncoming ? 'receipt_id' : 'issue_id';
             if ($record->$column !== null) {
-                return ($receipt ? BarangMasuk::query() : BarangKeluar::query())->useWritePdo()->findOrFail($record->$column);
+                return ($isIncoming ? BarangMasuk::query() : BarangKeluar::query())->useWritePdo()->findOrFail($record->$column);
             }
 
             $entry = $post();
