@@ -80,7 +80,8 @@ final class InventoryStockEpisodes
                     (string) $item->name,
                     (int) $episode->opening_quantity,
                     (string) $item->id,
-                    (int) $item->minimum_stock
+                    (int) $item->minimum_stock,
+                    (string) $item->unit
                 );
                 $payload = [
                     'type' => $episode->alert_type,

@@ -7,6 +7,7 @@ use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
 use App\Models\User;
 use App\Notifications\InventoryNotification;
+use App\Support\InventoryDisplay;
 use App\Support\InventoryTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
@@ -27,23 +28,25 @@ class InventoryNotificationService
         string $itemName,
         int $quantity,
         string $itemId = '',
-        int $minimumStock = 0
+        int $minimumStock = 0,
+        ?string $unit = null
     ): array {
         $isOutOfStock = $type === 'out_of_stock';
         $itemLabel = $itemId !== '' ? "{$itemName} ({$itemId})" : $itemName;
+        $unitLabel = InventoryDisplay::unitLabel($unit);
 
         if ($isOutOfStock) {
             return [
                 'title' => 'Persediaan Habis',
-                'message' => "Persediaan {$itemLabel} telah habis. Stok aktual saat ini 0 unit.",
+                'message' => "Persediaan {$itemLabel} telah habis. Stok aktual saat ini 0 {$unitLabel}.",
             ];
         }
 
-        $minClause = $minimumStock > 0 ? " Stok minimum adalah {$minimumStock} unit." : '';
+        $minClause = $minimumStock > 0 ? " Stok minimum adalah {$minimumStock} {$unitLabel}." : '';
 
         return [
             'title' => 'Persediaan Menipis',
-            'message' => "Persediaan {$itemLabel} tersisa {$quantity} unit.{$minClause} Segera lakukan penambahan persediaan.",
+            'message' => "Persediaan {$itemLabel} tersisa {$quantity} {$unitLabel}.{$minClause} Segera lakukan penambahan persediaan.",
         ];
     }
 
@@ -60,6 +63,7 @@ class InventoryNotificationService
         $typeLabel = $isIncoming ? 'Barang Masuk' : 'Barang Keluar';
         $code = $entry->displayCode();
         $permission = $isIncoming ? 'barang_masuk' : 'barang_keluar';
+        $qtyDisplay = InventoryDisplay::quantity($quantity, $item->unit);
 
         $this->sendToEligible('cancelled:'.$direction.':'.$entry->getKey(), [
             'type' => 'transaction_cancelled',
@@ -74,7 +78,7 @@ class InventoryNotificationService
             'cancelled_by' => $actorName,
             'cancelled_at' => optional($entry->reversed_at)->toIso8601String(),
             'title' => 'Transaksi Dibatalkan',
-            'message' => "Transaksi {$typeLabel} {$code} dibatalkan. Sebanyak {$quantity} unit {$item->name} {$actionVerb} persediaan.",
+            'message' => "Transaksi {$typeLabel} {$code} dibatalkan. Sebanyak {$qtyDisplay} {$item->name} {$actionVerb} persediaan.",
             'url' => route($isIncoming ? 'barang-masuk.index' : 'barang-keluar.index', ['q' => $code]),
             'created_at' => now()->toIso8601String(),
         ], $permission);
@@ -117,7 +121,7 @@ class InventoryNotificationService
             return;
         }
 
-        $copy = self::stockAlertCopy($type, $item->name, $stock, $item->id, (int) $item->minimum_stock);
+        $copy = self::stockAlertCopy($type, $item->name, $stock, $item->id, (int) $item->minimum_stock, (string) $item->unit);
         $this->sendToEligible('stock:'.$item->id.':'.$type.':'.$stock, [
             'type' => $type,
             'barang_id' => $item->id,
@@ -289,10 +293,11 @@ class InventoryNotificationService
                         });
                     } else {
                         $remaining = (int) $batch->remaining_quantity;
+                        $remainingDisplay = InventoryDisplay::quantity($remaining, $item->unit);
                         $this->sendToEligible('aging:'.$batch->id.':'.$thresholdDays, [
                             'type' => 'aging_stock',
                             'title' => 'Persediaan Lama',
-                            'message' => "{$item->name} ({$item->id}) memiliki sisa persediaan sebanyak {$remaining} unit yang telah tersimpan selama {$ageDays} hari.",
+                            'message' => "{$item->name} ({$item->id}) memiliki sisa persediaan sebanyak {$remainingDisplay} yang telah tersimpan selama {$ageDays} hari.",
                             'barang_id' => $item->id,
                             'barang_name' => $item->name,
                             'unit' => $item->unit,
@@ -359,6 +364,7 @@ class InventoryNotificationService
 
                         $item = $batch->barang;
                         $remaining = (int) $locked->opening_quantity;
+                        $remainingDisplay = InventoryDisplay::quantity($remaining, $item->unit);
                         $ageDays = (int) ($locked->age_days ?? 0);
                         $thresholdDays = (int) ($locked->threshold_days ?? InventorySettingService::agingDays());
                         $dedupeKey = 'aging-episode:'.$locked->id;
@@ -377,7 +383,7 @@ class InventoryNotificationService
                             'age_days' => $ageDays,
                             'threshold_days' => $thresholdDays,
                             'title' => 'Persediaan Lama',
-                            'message' => "{$item->name} ({$item->id}) memiliki sisa persediaan sebanyak {$remaining} unit yang telah tersimpan selama {$ageDays} hari.",
+                            'message' => "{$item->name} ({$item->id}) memiliki sisa persediaan sebanyak {$remainingDisplay} yang telah tersimpan selama {$ageDays} hari.",
                             'url' => route('persediaan.index', ['q' => $item->id]),
                             'created_at' => $locked->opened_at,
                         ];

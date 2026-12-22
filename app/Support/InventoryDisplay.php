@@ -34,6 +34,43 @@ final class InventoryDisplay
         return $date?->format('d-m-Y') ?? '-';
     }
 
+    public static function unitLabel(?string $unit): string
+    {
+        $trimmed = trim((string) $unit);
+        if ($trimmed === '') {
+            return 'unit';
+        }
+
+        return match (mb_strtolower($trimmed)) {
+            'kilogram', 'kilograms', 'kilo', 'kg' => 'kg',
+            'gram', 'grams', 'gr', 'g' => 'g',
+            'liter', 'liters', 'ltr', 'l' => 'liter',
+            'mililiter', 'milliliter', 'ml' => 'ml',
+            'pcs', 'piece', 'pieces', 'pc' => 'pcs',
+            'unit', 'units' => 'unit',
+            default => mb_strtolower($trimmed),
+        };
+    }
+
+    public static function quantity(int|float|null $value, ?string $unit = null): string
+    {
+        if ($value === null) {
+            return '-';
+        }
+
+        return number_format((int) $value, 0, ',', '.').' '.self::unitLabel($unit);
+    }
+
+    public static function normalizeQuantityUnitsInText(string $text, ?string $unit): string
+    {
+        $label = self::unitLabel($unit);
+        if ($label === '' || $label === 'unit' || $text === '') {
+            return $text;
+        }
+
+        return (string) preg_replace('/\b(\d[\d\.]*)\s+unit\b/iu', '$1 '.$label, $text);
+    }
+
     /** Presentation average only; the stored FIFO total remains authoritative. */
     public static function unitHpp(string $total, int $quantity): string
     {

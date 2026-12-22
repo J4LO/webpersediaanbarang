@@ -145,6 +145,8 @@
                                 'low_stock' => 'bg-[#FEF3C7] text-[#92400E]',
                                 'aging_stock' => 'bg-[#FFEDD5] text-[#C2410C]',
                                 'transaction_cancelled' => 'bg-[#DBEAFE] text-[#1D4ED8]',
+                                'stock_in' => 'bg-[#DCFCE7] text-[#166534]',
+                                'stock_out' => 'bg-[#FEF3C7] text-[#92400E]',
                                 default => 'bg-slate-100 text-slate-600',
                             };
                         @endphp
@@ -168,6 +170,12 @@
                                     @case('transaction_cancelled')
                                         <x-lucide-undo-2 class="h-5 w-5" />
                                         @break
+                                    @case('stock_in')
+                                        <x-lucide-package-plus class="h-5 w-5" />
+                                        @break
+                                    @case('stock_out')
+                                        <x-lucide-package-minus class="h-5 w-5" />
+                                        @break
                                     @default
                                         <x-lucide-bell class="h-5 w-5" />
                                 @endswitch
@@ -177,9 +185,11 @@
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="text-sm font-semibold text-slate-900">{{ $notification['title'] }}</h3>
-                                        <span class="inline-flex items-center rounded-[6px] bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                                            {{ $notification['category_label'] }}
-                                        </span>
+                                        @if ($notification['category_label'] !== $notification['title'])
+                                            <span class="inline-flex items-center rounded-[6px] bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                                {{ $notification['category_label'] }}
+                                            </span>
+                                        @endif
                                     </div>
                                     <div class="flex items-center gap-2 text-xs text-slate-400">
                                         <span title="{{ $notification['created_datetime'] }}">{{ $notification['created_human'] }}</span>

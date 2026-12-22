@@ -9,6 +9,7 @@ $maxWidth = [
     'sm' => 'sm:max-w-sm',
     'md' => 'sm:max-w-md',
     'confirm' => 'sm:max-w-[460px]',
+    'notif' => 'sm:max-w-[460px]',
     'lg' => 'sm:max-w-lg',
     'xl' => 'sm:max-w-xl',
     '2xl' => 'sm:max-w-2xl',
